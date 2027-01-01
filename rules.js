@@ -1,5 +1,5 @@
 // The unlock rules: a day runs 4 AM to 4 AM, and missing yesterday's goal makes today's unlock bigger.
-const START = '2027-01-01';                                    // days before this were testing and never add a penalty
+const START = '2027-01-02';                                    // days before this were setup and never add a penalty
 export function dayKey(date, back = 0) {
   const d = new Date(date);
   d.setHours(d.getHours() - 4);
@@ -8,8 +8,9 @@ export function dayKey(date, back = 0) {
 }
 // The numbers that count today. Each day remembers what it opened with, so raising a number works now
 // and lowering one waits until tomorrow. Otherwise the minus button is the easiest pushup there is.
+// Setup days are the exception, so the whole thing can be tried with a few reps.
 export function numbers(data, now) {
-  const base = data.days[dayKey(now)]?.base || data;
+  const today = dayKey(now), base = today >= START && data.days[today]?.base || data;
   return { morning: Math.max(base.morning, data.morning), daily: Math.max(base.daily, data.daily) };
 }
 export function unlockTarget(data, now) {
