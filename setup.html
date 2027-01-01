@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hands-free setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0 auto;max-width:520px;padding:28px 22px 40px;background:#0d111d;color:#fff;color-scheme:dark;font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+h1{font-size:28px;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px}p{color:#a9b4cc;margin:0 0 20px}
+ol{padding-left:22px;display:grid;gap:12px;margin:0 0 22px}a{color:#8ab1ff}
+button{width:100%;min-height:60px;border:0;border-radius:30px;background:#4f8bff;color:#020a1e;font:700 19px system-ui}
+textarea{width:100%;box-sizing:border-box;height:200px;margin-top:18px;border:0;border-radius:14px;background:#1a2133;color:#c5cede;font:13px/1.45 ui-monospace,monospace;padding:14px}
+</style>
+</head>
+<body>
+<h1>Hands-free setup</h1>
+<p>This runs the pushup page inside Scriptable, a free app that can open Foqos for you after your last rep.</p>
+<ol>
+<li>Install <a href="https://apps.apple.com/us/app/scriptable/id1405459188">Scriptable</a>.</li>
+<li>Tap the copy button below.</li>
+<li>In Scriptable, tap +, paste, then tap the title at the top and name it Pushups.</li>
+<li>Tap the play button and allow the camera.</li>
+</ol>
+<button id="copy">Copy the script</button>
+<textarea id="code" readonly aria-label="Script">const view = new WebView();
+await view.loadURL("https://kanaanbrown1-web.github.io/pushups/");
+let open = true;
+const closed = view.present(true).then(() => { open = false; return null; });
+while (open) {
+  // The page calls this after the last rep, with the link that unlocks the apps.
+  const link = await Promise.race([closed, view.evaluateJavaScript("window.autoUnlock = completion", true)]);
+  if (link) Safari.open(link);
+}
+Script.complete();</textarea>
+<script>
+const code = document.getElementById('code'), copy = document.getElementById('copy');
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(code.value); } catch { code.select(); document.execCommand('copy'); }
+  copy.textContent = 'Copied. Now open Scriptable';
+};
+</script>
+</body>
+</html>

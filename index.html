@@ -229,7 +229,10 @@ function markOpen() {
 }
 for (const a of document.querySelectorAll('[data-unlock]')) {
   a.href = LOCK;
-  a.addEventListener('click', () => setTimeout(markOpen, 400)); // a moment later, so hiding the link can't cancel the tap
+  a.addEventListener('click', (e) => {
+    if (window.autoUnlock) { e.preventDefault(); window.autoUnlock(LOCK); }
+    setTimeout(markOpen, 400);                                  // a moment later, so hiding the link can't cancel the tap
+  });
 }
 // For days the lock was already turned off some other way: the link would turn it back on.
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = markOpen;
@@ -346,7 +349,12 @@ function gotRep() {
   if (d.done === target) {
     beep(660); setTimeout(() => beep(880), 130); setTimeout(() => beep(1320, .5), 260);
     running = false;
-    note(`${d.done} done`, d.done < d.goal ? `${d.goal - d.done} more to hit your daily goal.` : 'That’s your whole day done.', 'Keep going', go, !d.opened);
+    note(`${d.done} done`, d.done < d.goal ? `${d.goal - d.done} more to hit your daily goal.` : 'That’s your whole day done.', 'Keep going', go, !d.opened && !window.autoUnlock);
+    // Opened from Scriptable (see setup.html), which can open Foqos without waiting for a tap.
+    if (window.autoUnlock && !d.opened) {
+      $('noteText').textContent = 'Unlocking your apps.';
+      setTimeout(() => { window.autoUnlock?.(LOCK); markOpen(); }, 1200);
+    }
   } else beep(d.done % 10 ? 740 : 1100);
 }
 function skeleton(body, s) {
