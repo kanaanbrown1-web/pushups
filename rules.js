@@ -1,5 +1,5 @@
 // The unlock rules: a day runs 4 AM to 4 AM, and missing yesterday's goal makes today's unlock bigger.
-const START = '2027-01-02';                                    // days before this were setup and never add a penalty
+export const START = '2027-01-02';                                    // days before this were setup and never add a penalty
 export function dayKey(date, back = 0) {
   const d = new Date(date);
   d.setHours(d.getHours() - 4);

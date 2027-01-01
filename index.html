@@ -119,7 +119,8 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <summary>Change my numbers</summary>
     <div class="row"><span>To unlock</span><span class="step"><button data-set="morning" data-by="-5" aria-label="5 fewer to unlock">−</button><b id="morning"></b><button data-set="morning" data-by="5" aria-label="5 more to unlock">+</button></span></div>
     <div class="row"><span>Daily goal</span><span class="step"><button data-set="daily" data-by="-5" aria-label="Lower daily goal by 5">−</button><b id="daily"></b><button data-set="daily" data-by="5" aria-label="Raise daily goal by 5">+</button></span></div>
-    <p class="small">Raising a number counts now. Lowering one starts tomorrow.</p>
+    <p class="small" id="ruleText"></p>
+    <button class="link" id="reset" hidden>Start today over</button>
   </details>
   <section id="again" class="day" hidden>
     <button class="link" id="ask">Apps still locked?</button>
@@ -145,7 +146,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 <script type="module">
 import { readBody, RepCounter } from './counter.js';
-import { dayKey, numbers, unlockTarget } from './rules.js';
+import { START, dayKey, numbers, unlockTarget } from './rules.js';
 const $ = (id) => document.getElementById(id);
 
 // The "Pushups" profile in Foqos. Opening this link turns the lock off if it's on, and ON if it's off,
@@ -201,6 +202,9 @@ function paint() {
     name.textContent = new Date(key + 'T12:00').toLocaleDateString([], { weekday: 'narrow' });
     box.append(b, col, name); return box;
   }));
+  const setup = today() < START;
+  $('ruleText').textContent = setup ? 'Today is setup day, so change these and test all you want.' : 'Raising a number counts now. Lowering one starts tomorrow.';
+  $('reset').hidden = !setup;
   $('morning').textContent = data.morning;
   $('daily').textContent = data.daily;
 
@@ -231,6 +235,8 @@ for (const a of document.querySelectorAll('[data-unlock]')) {
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = markOpen;
 $('ask').onclick = () => { $('ask').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
 $('nope').onclick = paint;
+// Setup day only, so the full lock and unlock can be tried more than once.
+$('reset').onclick = () => { delete data.days[today()]; save(); paint(); scrollTo(0, 0); };
 
 // ---------- sound ----------
 let audio;
