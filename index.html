@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pushup camera</title>
+<meta name="claude:search" content="A phone page that counts pushups with the camera. It follows the body, counts a rep for each full down and up, and shows progress toward a morning number and a daily goal. Camera view with glowing joint dots, a depth bar for full reps, and a large rep count. Reaching the morning number reveals a button that turns off an app lock.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Pushups">
+<style>
+:root{--bg:#0d111d;--card:#1a2133;--line:#2c3650;--ink:#fff;--soft:#a9b4cc;--hot:#4f8bff;--go:#3ee08a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1,h2,p{margin:0}
+.num{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:.95}
+#home{min-height:100dvh;max-width:480px;margin:auto;padding:max(28px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;justify-content:space-between}
+.ring{position:relative;width:min(74vw,290px);aspect-ratio:1;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:15}
+#arc{stroke:var(--hot);stroke-linecap:round;transition:stroke-dashoffset .5s}
+.open #arc{stroke:var(--go)}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.mid .num{font-size:96px}
+.mid p{color:var(--soft)}
+#state{text-align:center;display:grid;gap:4px}
+#state h1{font-size:26px;letter-spacing:-.02em}
+#state p,.small{color:var(--soft)}
+.small{font-size:14px}
+.day{background:var(--card);border-radius:20px;padding:18px;display:grid;gap:12px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.bar{height:10px;border-radius:5px;background:#303b57;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:5px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:50%;background:#303b57;font-size:22px;line-height:1}
+.step b{min-width:46px;text-align:center;font-size:20px}
+.main{width:100%;min-height:60px;border-radius:30px;background:var(--hot);color:#020a1e;font-weight:700;font-size:19px}
+a.main{display:grid;place-items:center;text-decoration:none}
+.main.quiet{background:#303b57;color:#fff}
+.small a{color:#fff}
+.foot{display:grid;gap:12px;text-align:center}
+#cam{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));transition:background .2s}
+#cam.lamp{background:#fff}
+.top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.top button{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.top svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lamp #clock{color:#000}
+#view{position:relative;flex:1;border-radius:18px;overflow:hidden;background:#05070d}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.flip video,.flip canvas{transform:scaleX(-1)}
+#goal{position:absolute;left:12px;right:12px;top:12px;background:#0d111de0;border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+#goal .bar i{background:var(--hot);transition:width .25s}
+#goal.open .bar i{background:var(--go)}
+#depth{position:absolute;right:14px;top:24%;bottom:12%;width:24px;border-radius:12px;background:#0d111dcc}
+#depth span{position:absolute;left:0;right:0;height:22%;border-radius:12px;background:#3ee08a4d;transition:background .12s}
+#depth .hi{top:0}#depth .lo{bottom:0}
+#depth .hit{background:var(--go)}
+#mark{position:absolute;left:-8px;right:-8px;height:12px;margin-top:-6px;top:11%;border-radius:6px;background:#fff;box-shadow:0 0 0 3px #0d111d}
+.panel{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:6px;justify-items:center;text-align:center}
+#count{font-size:84px;color:#fff}
+#tell{font-size:21px;font-weight:700;min-height:1.4em}
+#tell.good{color:var(--go)}#tell.bad{color:#ffb84d}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px}
+.pair button{min-height:52px;border-radius:14px;background:#303b57;font-weight:600}
+.pair button[aria-pressed=true]{background:#fff;color:#000}
+@media(orientation:landscape) and (max-height:520px){#cam{display:grid;grid-template:auto 1fr/1.6fr 1fr}#view{grid-row:1/3}.top{grid-column:2}.panel{align-content:center}}
+#note{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:32px;background:#0d111dee}
+#note h2{font-size:28px;letter-spacing:-.02em;line-height:1.1}
+#note p{color:#dcdce1;max-width:30ch}
+#note .main{width:auto;padding:0 34px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="home">
+  <div id="state"><h1 id="headline"></h1><p id="subline"></p></div>
+  <div class="ring">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" stroke="#222b42"/><circle id="arc" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+    <div class="mid"><div class="num" id="done">0</div><p id="ofwhat"></p></div>
+  </div>
+  <section class="day">
+    <div class="row"><h2 style="font-size:17px">Whole day</h2><span id="daytext"></span></div>
+    <div class="bar"><i id="daybar"></i></div>
+    <div class="row"><span>To unlock</span><span class="step"><button data-set="morning" data-by="-5" aria-label="5 fewer to unlock">−</button><b id="morning"></b><button data-set="morning" data-by="5" aria-label="5 more to unlock">+</button></span></div>
+    <div class="row"><span>Daily goal</span><span class="step"><button data-set="daily" data-by="-5" aria-label="Lower daily goal by 5">−</button><b id="daily"></b><button data-set="daily" data-by="5" aria-label="Raise daily goal by 5">+</button></span></div>
+    <p class="small" id="debt"></p>
+  </section>
+  <div class="foot">
+    <a class="main" data-unlock target="_blank" rel="noopener" hidden>Unlock my apps</a>
+    <button class="main" id="start">Start pushups</button>
+    <p class="small" id="again" hidden>Apps still locked? <a data-unlock target="_blank" rel="noopener">Try again</a>. Only tap it if they are, because the same link also turns the lock back on.</p>
+    <p class="small">Video stays on your phone.</p>
+  </div>
+</main>
+
+<section id="cam" hidden aria-label="Pushup camera">
+  <div class="top"><button id="stop" aria-label="Close camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span id="clock">0:00</span><button id="swap" aria-label="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg></button></div>
+  <div id="view"><video id="video" playsinline muted autoplay></video><canvas id="draw"></canvas>
+    <div id="goal"><div class="row"><b id="goalName"></b><span id="goalCount"></span></div><div class="bar"><i id="goalBar"></i></div></div>
+    <div id="depth" aria-hidden="true"><span class="hi"></span><span class="lo"></span><div id="mark"></div></div>
+  </div>
+  <div class="panel"><div class="num" id="count" aria-live="polite">0</div><p id="tell"></p><div class="pair"><button id="pause">Pause</button><button id="lamp" aria-pressed="false">Light</button></div></div>
+  <div id="note"><h2 id="noteTitle"></h2><p id="noteText"></p><a class="main" id="noteUnlock" data-unlock target="_blank" rel="noopener" hidden>Unlock my apps</a><button class="main" id="noteButton" hidden></button></div>
+</section>
+
+<script type="module">
+import { readBody, RepCounter } from './counter.js';
+import { dayKey, numbers, unlockTarget } from './rules.js';
+const $ = (id) => document.getElementById(id);
+
+// The "Pushups" profile in Foqos. Opening this link turns the lock off if it's on, and ON if it's off,
+// so the page only offers it once the day's unlock is earned.
+const LOCK = 'https://foqos.app/profile/9919563A-37DC-4B56-BE04-D7567380937E';
+
+// ---------- saved numbers ----------
+const KEY = 'pushups-v1';
+let data = { morning: 20, daily: 50, days: {} };
+try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+// The unlock number was dropped to 5 once to test the lock. Put it back.
+if (!data.v) { data.v = 2; data.morning = Math.max(20, data.morning); data.daily = Math.max(data.daily, data.morning); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+const today = () => dayKey(new Date());
+const doneToday = () => data.days[today()]?.done || 0;
+function touchToday() {
+  // Remember the day's own numbers, so changing them later can't rewrite history.
+  const d = data.days[today()] ||= { done: 0 };
+  d.base ||= { morning: data.morning, daily: data.daily };
+  d.goal = numbers(data, new Date()).daily;
+  return d;
+}
+
+function paint() {
+  const { morning, daily } = numbers(data, new Date());
+  const done = doneToday(), { target, debt } = unlockTarget(data, new Date()), open = done >= target, used = !!data.days[today()]?.opened;
+  document.body.classList.toggle('open', open);
+  $('headline').textContent = open ? (used ? 'Unlocked for today' : 'Pushups done') : `${target - done} to unlock`;
+  $('subline').textContent = open ? (used ? 'You earned it.' : 'One tap and your apps are back.') : 'TikTok, Instagram and Snapchat wait.';
+  $('done').textContent = done;
+  document.querySelector('.foot > .main[data-unlock]').hidden = !open || used;
+  $('again').hidden = !open || !used;
+  $('start').textContent = open ? 'Do more pushups' : 'Start pushups';
+  $('start').classList.toggle('quiet', open && !used);
+  $('ofwhat').textContent = open ? 'pushups today' : `of ${target}`;
+  $('arc').style.strokeDashoffset = 100 - Math.min(100, done / target * 100);
+  $('daytext').textContent = `${done} of ${daily}`;
+  $('daybar').style.width = Math.min(100, done / daily * 100) + '%';
+  $('morning').textContent = data.morning;
+  $('daily').textContent = data.daily;
+  $('debt').textContent = data.morning < morning || data.daily < daily ? 'Lower numbers start tomorrow.' : debt ? `Includes ${debt} you still owe from yesterday.` : 'Miss your daily goal and the shortfall gets added to tomorrow’s unlock.';
+}
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => {
+  const k = b.dataset.set;
+  touchToday();
+  data[k] = Math.max(5, Math.min(500, data[k] + Number(b.dataset.by)));
+  if (data.daily < data.morning) data[k === 'daily' ? 'morning' : 'daily'] = data[k];
+  touchToday(); save(); paint();
+};
+
+for (const a of document.querySelectorAll('[data-unlock]')) {
+  a.href = LOCK;
+  // Wait a moment so hiding the link can't cancel the tap that is opening it.
+  a.addEventListener('click', () => setTimeout(() => { touchToday().opened = true; save(); if ($('cam').hidden) paint(); else stop(); }, 400));
+}
+
+// ---------- sound ----------
+let audio;
+function beep(freq, long = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.value = freq; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + long);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + long);
+}
+
+// ---------- camera and tracking ----------
+const video = $('video'), draw = $('draw'), pen = draw.getContext('2d');
+const reps = new RepCounter();
+const BONES = [['head', 'neck'], [11, 'neck'], ['neck', 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
+const DOTS = ['head', 'neck', 11, 12, 13, 14, 15, 16, 23, 24];
+let tracker, loading, stream, running = false, facing = 'user', lock, run = 0, lastAt = -1;
+
+function note(title, text, button, act, unlock = false) {
+  $('note').hidden = !title;
+  $('noteTitle').textContent = title || ''; $('noteText').textContent = text || '';
+  $('noteUnlock').hidden = !unlock; $('noteButton').classList.toggle('quiet', unlock);
+  $('noteButton').hidden = !button; $('noteButton').textContent = button || ''; $('noteButton').onclick = act || null;
+}
+// Starts as soon as the page opens, so it's ready by the time you are.
+function loadTracker() {
+  return loading ||= (async () => {
+    const { PoseLandmarker, FilesetResolver } = await import('./vendor/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(new URL('./vendor', document.baseURI).href);
+    const model = await fetch('./vendor/pose.json');
+    if (!model.ok) throw new Error('model ' + model.status);
+    const bytes = Uint8Array.from(atob((await model.json()).data), (c) => c.charCodeAt(0));
+    tracker = await PoseLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetBuffer: bytes, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1
+    });
+    document.body.dataset.tracker = 'ready';
+  })().catch((e) => { loading = null; document.body.dataset.tracker = 'failed: ' + e.message; throw e; });
+}
+async function openCamera() {
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  video.srcObject = stream;
+  await video.play();
+  $('view').classList.toggle('flip', facing === 'user');
+}
+async function start() {
+  const mine = ++run;
+  $('home').hidden = true; $('cam').hidden = false;
+  $('tell').textContent = ''; elapsed = 0; flash = null; progress();
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+  note('Turn on your camera', 'Say yes when it asks.');
+  try { await openCamera(); } catch (e) {
+    if (mine !== run) return;
+    const why = e.name === 'NotFoundError' ? 'This device has no camera I can use.' : 'If you’re in the Claude app, open this page in Safari instead. Otherwise allow the camera for this site, then try again.';
+    return note('No camera yet', why, 'Try again', start);
+  }
+  if (mine !== run) return closeCamera();
+  note('Loading the tracker', 'About 20 MB the first time.');
+  try { await loadTracker(); } catch (e) { console.error(e); if (mine === run) note('The tracker didn’t load', 'Check your connection and try again.', 'Try again', start); return; }
+  if (mine !== run) return;
+  note('Prop your phone on the floor', 'Lean it on something about 6 feet away. Your head, arms and hips should be in the picture.', 'I’m ready', go);
+  try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+}
+function go() { note(); reps.reset(); running = true; lastAt = performance.now(); requestAnimationFrame(loop); }
+function pause() { running = false; note('Paused', 'Your count is saved.', 'Keep going', go); }
+function closeCamera() { stream?.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null; }
+function stop() {
+  run++; running = false; closeCamera(); lock?.release?.().catch(() => {}); lock = null;
+  $('cam').hidden = true; $('home').hidden = false; paint();
+}
+let elapsed = 0, flash = null;
+const TIPS = { rep: ['Good rep', 'good', 700], shallow: ['Not low enough. No count.', 'bad', 2000], soft: ['Straighten your arms at the top', 'bad', 2000] };
+function loop(now) {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  if (now - lastAt < 60 || video.readyState < 2) return;       // about 16 looks a second is plenty
+  elapsed += Math.min(500, now - lastAt); lastAt = now;
+  const sec = Math.floor(elapsed / 1000), clock = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  if ($('clock').textContent !== clock) $('clock').textContent = clock;
+  const r = tracker.detectForVideo(video, now), body = r.landmarks[0];
+  if (draw.width !== video.videoWidth || draw.height !== video.videoHeight) { draw.width = video.videoWidth; draw.height = video.videoHeight; }
+  const s = reps.add(body ? readBody(body, r.worldLandmarks[0], video.videoWidth / video.videoHeight) : null, now);
+  skeleton(body, s);
+  // The marker sits in the top zone with straight arms and in the bottom zone once you are low enough.
+  $('mark').style.top = 11 + Math.min(1, s.depth) * 78 + '%';
+  document.querySelector('.hi').classList.toggle('hit', s.ready && s.isUp);
+  document.querySelector('.lo').classList.toggle('hit', s.ready && s.depth >= 1);
+  if (s.event) { const [words, look, ms] = TIPS[s.event]; flash = { words, look, until: now + ms }; }
+  if (s.event === 'rep') gotRep(); else if (s.event) beep(200, .25);
+  if (flash && now > flash.until) flash = null;
+  const [words, look] = flash ? [flash.words, flash.look] : s.why === 'nobody' ? ['I can’t see you. Move back.', ''] :
+    s.why === 'posture' || !s.ready ? ['Get into pushup position', ''] : [s.phase === 'up' ? 'Go down' : 'Push up', ''];
+  if ($('tell').textContent !== words) { $('tell').textContent = words; $('tell').className = look; }
+}
+function progress() {
+  const done = doneToday(), { target } = unlockTarget(data, new Date()), open = done >= target, goal = open ? numbers(data, new Date()).daily : target;
+  $('count').textContent = done;
+  $('goal').classList.toggle('open', open);
+  $('goalName').textContent = open ? 'Daily goal' : 'Unlock your apps';
+  $('goalCount').textContent = `${done} / ${goal}`;
+  $('goalBar').style.width = Math.min(100, done / goal * 100) + '%';
+}
+function gotRep() {
+  const d = touchToday(), { target } = unlockTarget(data, new Date());
+  d.done++; save(); progress();
+  if (d.done === target) {
+    beep(660); setTimeout(() => beep(880), 130); setTimeout(() => beep(1320, .5), 260);
+    running = false;
+    note(`${d.done} done`, d.done < d.goal ? `${d.goal - d.done} more to hit your daily goal.` : 'That’s your whole day done.', d.opened ? 'Finish' : 'Later', stop, !d.opened);
+  } else beep(d.done % 10 ? 740 : 1100);
+}
+function skeleton(body, s) {
+  pen.clearRect(0, 0, draw.width, draw.height);
+  if (!body) return;
+  const mix = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, visibility: Math.min(a.visibility, b.visibility) });
+  const at = (k) => k === 'head' ? body[0] : k === 'neck' ? mix(body[11], body[12]) : body[k];
+  // Size by how big the video is on screen, so the dots look the same on any camera.
+  const px = 1 / Math.max(draw.clientWidth / draw.width, draw.clientHeight / draw.height);
+  const color = s.ready ? '#4f8bff' : '#c5cede', X = (p) => p.x * draw.width, Y = (p) => p.y * draw.height;
+  pen.lineCap = 'round'; pen.lineWidth = 5 * px; pen.strokeStyle = color;
+  for (const [a, b] of BONES) { const p = at(a), q = at(b); if (Math.min(p.visibility, q.visibility) > .5) { pen.beginPath(); pen.moveTo(X(p), Y(p)); pen.lineTo(X(q), Y(q)); pen.stroke(); } }
+  for (const k of DOTS) { const p = at(k); if (p.visibility <= .5) continue;
+    for (const [size, fill] of [[14, color + '55'], [9, color], [4, '#fff']]) { pen.beginPath(); pen.arc(X(p), Y(p), size * px, 0, 7); pen.fillStyle = fill; pen.fill(); } }
+}
+$('start').onclick = start; $('stop').onclick = stop; $('pause').onclick = pause;
+$('lamp').onclick = () => $('lamp').setAttribute('aria-pressed', $('cam').classList.toggle('lamp'));
+$('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCamera(); reps.reset(); } catch { facing = facing === 'user' ? 'environment' : 'user'; openCamera().catch(() => {}); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); });
+paint();
+// Only on its own address. Claude's viewer doesn't allow service workers.
+if ('serviceWorker' in navigator && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register('./sw.js').catch(() => {});
+loadTracker().catch((e) => console.error(e));
+</script>
+</body>
+</html>
