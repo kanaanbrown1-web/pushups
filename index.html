@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pushup camera</title>
-<meta name="claude:search" content="A phone page that counts pushups with the camera. It follows the body, counts a rep for each full down and up, and shows progress toward a morning number and a daily goal. Camera view with glowing joint dots, a depth bar for full reps, and a large rep count. Reaching the morning number reveals a button that turns off an app lock.">
+<meta name="claude:search" content="A phone page that counts pushups with the camera. It follows the body, counts a rep for each full down and up, and shows progress toward a morning number and a daily goal. Camera view with glowing joint dots, a depth bar for full reps, and a large rep count. It also lists the morning steps, extra reps and the last seven days. Reaching the morning number reveals a button that turns off an app lock.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,14 +20,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 h1,h2,p{margin:0}
 .num{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:.95}
-#home{min-height:100dvh;max-width:480px;margin:auto;padding:max(28px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px;justify-content:space-between}
-.ring{position:relative;width:min(74vw,290px);aspect-ratio:1;margin:0 auto}
+#home{min-height:100dvh;max-width:480px;margin:auto;padding:max(28px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.ring{position:relative;flex:none;width:min(56vw,220px);aspect-ratio:1;margin:0 auto}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
 .ring circle{fill:none;stroke-width:15}
 #arc{stroke:var(--hot);stroke-linecap:round;transition:stroke-dashoffset .5s}
 .open #arc{stroke:var(--go)}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
-.mid .num{font-size:96px}
+.mid .num{font-size:76px}
 .mid p{color:var(--soft)}
 #state{text-align:center;display:grid;gap:4px}
 #state h1{font-size:26px;letter-spacing:-.02em}
@@ -44,7 +44,24 @@ h1,h2,p{margin:0}
 a.main{display:grid;place-items:center;text-decoration:none}
 .main.quiet{background:#303b57;color:#fff}
 .small a{color:#fff}
-.foot{display:grid;gap:12px;text-align:center}
+.foot{display:grid;gap:10px;text-align:center;position:sticky;bottom:0;margin:auto -22px calc(-1*max(22px,env(safe-area-inset-bottom)));padding:14px 22px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#0d111d00,var(--bg) 14px)}
+.day h2{font-size:17px}
+.link{background:none;min-height:44px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:16px}
+#steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+#steps li{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;color:var(--soft)}
+#steps li::before{content:'';width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:3px solid #47547a}
+#steps li.ok{color:var(--ink)}#steps li.ok::before{border-color:var(--go);background:var(--go)}
+#steps li.now{color:var(--ink);font-weight:600}#steps li.now::before{border-color:var(--hot)}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;font-size:14px;color:var(--soft)}
+#week div{display:grid;gap:5px;justify-items:center}
+#week .col{width:100%;height:64px;border-radius:8px;background:#232c43;display:flex;align-items:flex-end;overflow:hidden}
+#week .col i{width:100%;background:var(--hot)}#week .col.hit i{background:var(--go)}
+#week b{color:var(--ink);font-weight:600}
+summary{cursor:pointer;font-weight:600;min-height:44px;margin:-10px 0;display:flex;align-items:center;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}summary::after{content:'+';font-size:24px;font-weight:400;color:var(--soft)}details[open] summary::after{content:'−'}
+details:not([open]){gap:0}
+#again{text-align:center}#sure{display:grid;gap:12px}
+#again .pair a{display:grid;place-items:center;min-height:52px;border-radius:14px;background:#303b57;color:#fff;font-weight:600;text-decoration:none;padding:4px 8px}
 #cam{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));transition:background .2s}
 #cam.lamp{background:#fff}
 .top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -85,17 +102,34 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div class="mid"><div class="num" id="done">0</div><p id="ofwhat"></p></div>
   </div>
   <section class="day">
-    <div class="row"><h2 style="font-size:17px">Whole day</h2><span id="daytext"></span></div>
+    <h2>This morning</h2>
+    <ol id="steps"></ol>
+  </section>
+  <section class="day">
+    <div class="row"><h2>Whole day</h2><span id="daytext"></span></div>
     <div class="bar"><i id="daybar"></i></div>
-    <div class="row"><span>To unlock</span><span class="step"><button data-set="morning" data-by="-5" aria-label="5 fewer to unlock">−</button><b id="morning"></b><button data-set="morning" data-by="5" aria-label="5 more to unlock">+</button></span></div>
-    <div class="row"><span>Daily goal</span><span class="step"><button data-set="daily" data-by="-5" aria-label="Lower daily goal by 5">−</button><b id="daily"></b><button data-set="daily" data-by="5" aria-label="Raise daily goal by 5">+</button></span></div>
+    <div class="row"><span>Extra after your morning set</span><b id="extra"></b></div>
     <p class="small" id="debt"></p>
   </section>
+  <section class="day">
+    <h2>Last 7 days</h2>
+    <div id="week"></div>
+  </section>
+  <details class="day">
+    <summary>Change my numbers</summary>
+    <div class="row"><span>To unlock</span><span class="step"><button data-set="morning" data-by="-5" aria-label="5 fewer to unlock">−</button><b id="morning"></b><button data-set="morning" data-by="5" aria-label="5 more to unlock">+</button></span></div>
+    <div class="row"><span>Daily goal</span><span class="step"><button data-set="daily" data-by="-5" aria-label="Lower daily goal by 5">−</button><b id="daily"></b><button data-set="daily" data-by="5" aria-label="Raise daily goal by 5">+</button></span></div>
+    <p class="small">Raising a number counts now. Lowering one starts tomorrow.</p>
+  </details>
+  <section id="again" class="day" hidden>
+    <button class="link" id="ask">Apps still locked?</button>
+    <div id="sure" hidden><p>Only do this if Instagram is locked right now. If it’s open, this locks it again.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
+  </section>
+  <p class="small" style="text-align:center">Video stays on your phone.</p>
   <div class="foot">
-    <a class="main" data-unlock target="_blank" rel="noopener" hidden>Unlock my apps</a>
+    <a class="main" id="homeUnlock" data-unlock target="_blank" rel="noopener" hidden>Unlock my apps</a>
     <button class="main" id="start">Start pushups</button>
-    <p class="small" id="again" hidden>Apps still locked? <a data-unlock target="_blank" rel="noopener">Try again</a>. Only tap it if they are, because the same link also turns the lock back on.</p>
-    <p class="small">Video stays on your phone.</p>
+    <button class="link" data-open hidden>My apps are already open</button>
   </div>
 </main>
 
@@ -106,7 +140,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <div id="depth" aria-hidden="true"><span class="hi"></span><span class="lo"></span><div id="mark"></div></div>
   </div>
   <div class="panel"><div class="num" id="count" aria-live="polite">0</div><p id="tell"></p><div class="pair"><button id="pause">Pause</button><button id="lamp" aria-pressed="false">Light</button></div></div>
-  <div id="note"><h2 id="noteTitle"></h2><p id="noteText"></p><a class="main" id="noteUnlock" data-unlock target="_blank" rel="noopener" hidden>Unlock my apps</a><button class="main" id="noteButton" hidden></button></div>
+  <div id="note"><h2 id="noteTitle"></h2><p id="noteText"></p><a class="main" id="noteUnlock" data-unlock target="_blank" rel="noopener" hidden>Unlock my apps</a><button class="main" id="noteButton" hidden></button><button class="link" id="noteOpen" data-open hidden>My apps are already open</button></div>
 </section>
 
 <script type="module">
@@ -135,24 +169,46 @@ function touchToday() {
   return d;
 }
 
+const clockTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 function paint() {
-  const { morning, daily } = numbers(data, new Date());
-  const done = doneToday(), { target, debt } = unlockTarget(data, new Date()), open = done >= target, used = !!data.days[today()]?.opened;
+  const now = new Date(), { morning, daily } = numbers(data, now), d = data.days[today()] || {};
+  const done = doneToday(), { target, debt } = unlockTarget(data, now), open = done >= target, used = !!d.opened;
   document.body.classList.toggle('open', open);
-  $('headline').textContent = open ? (used ? 'Unlocked for today' : 'Pushups done') : `${target - done} to unlock`;
-  $('subline').textContent = open ? (used ? 'You earned it.' : 'One tap and your apps are back.') : 'TikTok, Instagram and Snapchat wait.';
+  $('headline').textContent = !open ? `${target - done} to unlock` : used ? 'Done for the morning' : 'Pushups done';
+  $('subline').textContent = !open ? 'TikTok, Instagram and Snapchat wait.' : used ? 'Your apps lock again at 4:00 AM.' : 'One tap and your apps are back.';
   $('done').textContent = done;
-  document.querySelector('.foot > .main[data-unlock]').hidden = !open || used;
-  $('again').hidden = !open || !used;
-  $('start').textContent = open ? 'Do more pushups' : 'Start pushups';
-  $('start').classList.toggle('quiet', open && !used);
   $('ofwhat').textContent = open ? 'pushups today' : `of ${target}`;
   $('arc').style.strokeDashoffset = 100 - Math.min(100, done / target * 100);
+
+  const steps = [
+    ['ok', 'Foqos locks your apps', '4:00 AM'],
+    [open ? 'ok' : 'now', `${target} pushups`, open ? (d.hitAt ? clockTime(d.hitAt) : 'Done') : `${target - done} to go`],
+    [used ? 'ok' : open ? 'now' : '', used ? 'Apps unlocked' : 'Unlock your apps', used ? (d.openedAt ? clockTime(d.openedAt) : 'Done') : open ? 'Ready' : '']
+  ];
+  $('steps').replaceChildren(...steps.map(([look, what, when]) => {
+    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+    li.className = look; a.textContent = what; b.textContent = when; li.append(a, b); return li;
+  }));
+
   $('daytext').textContent = `${done} of ${daily}`;
   $('daybar').style.width = Math.min(100, done / daily * 100) + '%';
+  $('extra').textContent = Math.max(0, done - target);
+  $('debt').textContent = debt ? `This morning includes ${debt} you still owed from yesterday.` : done >= daily ? 'Goal hit. Nothing carries over to tomorrow.' : 'Whatever you miss gets added to tomorrow morning.';
+  $('week').replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const key = dayKey(now, back), day = data.days[key], n = day?.done || 0, goal = back ? day?.goal || daily : daily;
+    const box = document.createElement('div'), col = document.createElement('div'), fill = document.createElement('i'), b = document.createElement('b'), name = document.createElement('span');
+    b.textContent = n; col.className = 'col' + (n >= goal ? ' hit' : ''); fill.style.height = Math.min(100, n / goal * 100) + '%'; col.append(fill);
+    name.textContent = new Date(key + 'T12:00').toLocaleDateString([], { weekday: 'narrow' });
+    box.append(b, col, name); return box;
+  }));
   $('morning').textContent = data.morning;
   $('daily').textContent = data.daily;
-  $('debt').textContent = data.morning < morning || data.daily < daily ? 'Lower numbers start tomorrow.' : debt ? `Includes ${debt} you still owe from yesterday.` : 'Miss your daily goal and the shortfall gets added to tomorrow’s unlock.';
+
+  $('homeUnlock').hidden = document.querySelector('.foot [data-open]').hidden = !open || used;
+  $('again').hidden = !open || !used;
+  $('sure').hidden = true; $('ask').hidden = false;
+  $('start').textContent = open ? 'Do more pushups' : 'Start pushups';
+  $('start').classList.toggle('quiet', open && !used);
 }
 for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => {
   const k = b.dataset.set;
@@ -162,11 +218,19 @@ for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => {
   touchToday(); save(); paint();
 };
 
+function markOpen() {
+  const d = touchToday();
+  d.opened = true; d.openedAt ||= Date.now();
+  save(); if ($('cam').hidden) paint(); else stop();
+}
 for (const a of document.querySelectorAll('[data-unlock]')) {
   a.href = LOCK;
-  // Wait a moment so hiding the link can't cancel the tap that is opening it.
-  a.addEventListener('click', () => setTimeout(() => { touchToday().opened = true; save(); if ($('cam').hidden) paint(); else stop(); }, 400));
+  a.addEventListener('click', () => setTimeout(markOpen, 400)); // a moment later, so hiding the link can't cancel the tap
 }
+// For days the lock was already turned off some other way: the link would turn it back on.
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = markOpen;
+$('ask').onclick = () => { $('ask').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
+$('nope').onclick = paint;
 
 // ---------- sound ----------
 let audio;
@@ -187,7 +251,7 @@ let tracker, loading, stream, running = false, facing = 'user', lock, run = 0, l
 function note(title, text, button, act, unlock = false) {
   $('note').hidden = !title;
   $('noteTitle').textContent = title || ''; $('noteText').textContent = text || '';
-  $('noteUnlock').hidden = !unlock; $('noteButton').classList.toggle('quiet', unlock);
+  $('noteUnlock').hidden = $('noteOpen').hidden = !unlock; $('noteButton').classList.toggle('quiet', unlock);
   $('noteButton').hidden = !button; $('noteButton').textContent = button || ''; $('noteButton').onclick = act || null;
 }
 // Starts as soon as the page opens, so it's ready by the time you are.
@@ -270,11 +334,13 @@ function progress() {
 }
 function gotRep() {
   const d = touchToday(), { target } = unlockTarget(data, new Date());
-  d.done++; save(); progress();
+  d.done++;
+  if (d.done === target) d.hitAt ||= Date.now();
+  save(); progress();
   if (d.done === target) {
     beep(660); setTimeout(() => beep(880), 130); setTimeout(() => beep(1320, .5), 260);
     running = false;
-    note(`${d.done} done`, d.done < d.goal ? `${d.goal - d.done} more to hit your daily goal.` : 'That’s your whole day done.', d.opened ? 'Finish' : 'Later', stop, !d.opened);
+    note(`${d.done} done`, d.done < d.goal ? `${d.goal - d.done} more to hit your daily goal.` : 'That’s your whole day done.', 'Keep going', go, !d.opened);
   } else beep(d.done % 10 ? 740 : 1100);
 }
 function skeleton(body, s) {
