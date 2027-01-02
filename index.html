@@ -129,17 +129,16 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" stroke="#222b42"/><circle id="arc" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle id="tick" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray=".7 99.3"/></svg>
       <div class="mid"><div class="num" id="done">0</div><p id="ofwhat"></p></div>
     </div>
+    <section id="again" hidden>
+      <button class="soft" id="ask">My apps are locked right now</button>
+      <div class="card" id="sure" hidden><p>You’ve done your 20, so you can unlock them. This app can’t see Foqos, so open Instagram first to check. If it’s open, this button would lock it.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
+    </section>
     <div class="two">
       <div class="card fact" id="morningCard"><span>Morning 20</span><b id="morningFact"></b><span id="morningNote"></span></div>
       <div class="card fact"><span>Morning streak</span><b id="streakFact"></b><span id="streakNote"></span></div>
     </div>
     <p class="small" id="owed"></p>
     <section class="card" id="level" hidden><h2 id="levelText"></h2><button class="soft" id="levelUp"></button></section>
-    <section id="again" class="card" hidden>
-      <p id="blind">Your 20 is done, so you can unlock whenever Foqos has your apps locked. This app can’t see Foqos, so you have to tell it.</p>
-      <button class="soft" id="ask">My apps are locked right now</button>
-      <div id="sure" hidden><p>Open Instagram to check first. If it’s open, this button locks it.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
-    </section>
   </section>
 
   <section class="tab short" id="progress" hidden>
@@ -270,7 +269,7 @@ function paintToday() {
   $('level').hidden = !ready;
   if (ready) { $('levelText').textContent = `${goals} days straight at ${data.daily}. Ready for more?`; $('levelUp').textContent = `Make my goal ${data.daily + 5}`; }
   $('homeUnlock').hidden = $('homeOpen').hidden = !earned || used;
-  $('again').hidden = !earned || !used; $('sure').hidden = true; $('ask').hidden = $('blind').hidden = false;
+  $('again').hidden = !earned || !used; $('sure').hidden = true; $('ask').hidden = false;
   $('start').textContent = done ? 'Do more pushups' : 'Start pushups';
   $('start').classList.toggle('quiet', earned && !used);
 }
@@ -353,7 +352,7 @@ for (const a of document.querySelectorAll('[data-unlock]')) {
 }
 // For days the lock was already turned off some other way: the link would turn it back on.
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = markOpen;
-$('ask').onclick = () => { $('ask').hidden = $('blind').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
+$('ask').onclick = () => { $('ask').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
 $('nope').onclick = paint;
 
 // ---------- sound ----------
@@ -504,7 +503,7 @@ $('lamp').onclick = () => $('lamp').setAttribute('aria-pressed', $('cam').classL
 $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCamera(); reps.reset(); } catch { facing = facing === 'user' ? 'environment' : 'user'; openCamera().catch(() => {}); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
 // An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
-const VERSION = 4;
+const VERSION = 5;
 async function update() {
   try {
     const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();
