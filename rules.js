@@ -48,6 +48,24 @@ export function streak(data, now, passes) {
 export const didMorning = (day) => onCamera(day) >= MORNING;
 export const hitGoal = (day) => !!day && day.done >= (day.goal || LOW);
 
+// What color a day gets. A day that's over with fewer than the daily goal is red, and so is a day with none at all.
+const FIRST = '2027-01-01';
+export function dayLook(data, key, now) {
+  const d = data.days[key], done = d?.done || 0, today = dayKey(now);
+  if (key > today || key < FIRST) return 'none';
+  if (key === today) return done >= goalFor(data, now).goal ? 'hit' : 'now';
+  return done >= (d?.daily || data.daily) ? 'hit' : 'red';
+}
+// Every day of the week around now, Monday to Sunday.
+export function weekOf(now) {
+  const back = (new Date(dayKey(now) + 'T12:00').getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => dayKey(now, back - i));
+}
+export function redDays(data, now) {
+  let all = 0; for (let b = 1, k; (k = dayKey(now, b)) >= FIRST; b++) if (dayLook(data, k, now) === 'red') all++;
+  return { all, week: weekOf(now).filter((k) => dayLook(data, k, now) === 'red').length };
+}
+
 export function totals(data, now) {
   const days = Object.values(data.days), sum = (from, to) => { let n = 0; for (let b = from; b <= to; b++) n += data.days[dayKey(now, b)]?.done || 0; return n; };
   return {
