@@ -1,6 +1,6 @@
 // What the app remembers: one record per day, with every set in it. Nothing in the app can wipe it.
 // { v: 3, daily: 50, days: { '2027-01-02': { done, hand, daily, goal, sets: [{ at, n, hand? }], hitAt, opened, openedAt } } }
-import { LOW, HIGH } from './rules.js?v=3';
+import { LOW, HIGH } from './rules.js?v=4';
 const KEY = 'pushups-v1';
 const number = (x, low, high) => Math.max(low, Math.min(high, Math.round(Number(x)) || 0));
 

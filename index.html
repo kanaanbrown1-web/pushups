@@ -136,8 +136,9 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <p class="small" id="owed"></p>
     <section class="card" id="level" hidden><h2 id="levelText"></h2><button class="soft" id="levelUp"></button></section>
     <section id="again" class="card" hidden>
-      <button class="link" id="ask">Apps still locked?</button>
-      <div id="sure" hidden><p>Only do this if Instagram is locked right now. If it’s open, this locks it again.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
+      <p id="blind">Your 20 is done, so you can unlock whenever Foqos has your apps locked. This app can’t see Foqos, so you have to tell it.</p>
+      <button class="soft" id="ask">My apps are locked right now</button>
+      <div id="sure" hidden><p>Open Instagram to check first. If it’s open, this button locks it.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
     </section>
   </section>
 
@@ -209,9 +210,9 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </section>
 
 <script type="module">
-import { readBody, RepCounter } from './counter.js';
-import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals } from './rules.js?v=3';
-import { load, save as store, merge } from './store.js?v=3';
+import { readBody, RepCounter } from './counter.js?v=4';
+import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals } from './rules.js?v=4';
+import { load, save as store, merge } from './store.js?v=4';
 const $ = (id) => document.getElementById(id);
 
 // The "Pushups" profile in Foqos. Opening this link turns the lock off if it's on, and ON if it's off,
@@ -261,7 +262,7 @@ function paintToday() {
   $('tick').style.visibility = earned ? 'hidden' : '';
   $('morningCard').classList.toggle('ok', earned);
   $('morningFact').textContent = earned ? 'Done' : `${cam} of ${MORNING}`;
-  $('morningNote').textContent = earned ? (used ? 'Apps unlocked' : 'Ready to unlock') : 'Apps locked at 4:00 AM';
+  $('morningNote').textContent = earned ? (used ? 'You earned your apps' : 'Ready to unlock') : 'Apps locked at 4:00 AM';
   $('streakFact').textContent = plural(days, 'day');
   $('streakNote').textContent = earned ? 'Safe for today' : days ? 'Do 20 to keep it' : 'Starts with your 20';
   $('owed').hidden = !owed; $('owed').textContent = `Today’s goal includes ${owed} you missed yesterday.`;
@@ -269,7 +270,7 @@ function paintToday() {
   $('level').hidden = !ready;
   if (ready) { $('levelText').textContent = `${goals} days straight at ${data.daily}. Ready for more?`; $('levelUp').textContent = `Make my goal ${data.daily + 5}`; }
   $('homeUnlock').hidden = $('homeOpen').hidden = !earned || used;
-  $('again').hidden = !earned || !used; $('sure').hidden = true; $('ask').hidden = false;
+  $('again').hidden = !earned || !used; $('sure').hidden = true; $('ask').hidden = $('blind').hidden = false;
   $('start').textContent = done ? 'Do more pushups' : 'Start pushups';
   $('start').classList.toggle('quiet', earned && !used);
 }
@@ -352,7 +353,7 @@ for (const a of document.querySelectorAll('[data-unlock]')) {
 }
 // For days the lock was already turned off some other way: the link would turn it back on.
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = markOpen;
-$('ask').onclick = () => { $('ask').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
+$('ask').onclick = () => { $('ask').hidden = $('blind').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
 $('nope').onclick = paint;
 
 // ---------- sound ----------
@@ -367,8 +368,8 @@ function beep(freq, long = .12) {
 // ---------- camera and tracking ----------
 const video = $('video'), draw = $('draw'), pen = draw.getContext('2d');
 const reps = new RepCounter();
-const BONES = [['head', 'neck'], [11, 'neck'], ['neck', 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
-const DOTS = ['head', 'neck', 11, 12, 13, 14, 15, 16, 23, 24];
+const BONES = [['head', 'neck'], [11, 'neck'], ['neck', 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+const DOTS = ['head', 'neck', 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 let tracker, loading, stream, running = false, facing = 'user', lock, run = 0, lastAt = -1;
 
 function note(title, text, button, act, unlock = false) {
@@ -413,7 +414,7 @@ async function start() {
   note('Loading the tracker', 'About 20 MB the first time.');
   try { await loadTracker(); } catch (e) { console.error(e); if (mine === run) note('The tracker didn’t load', 'Check your connection and try again.', 'Try again', start); return; }
   if (mine !== run) return;
-  note('Prop your phone on the floor', 'Lean it on something about 6 feet away. Your head, arms and hips should be in the picture.', 'I’m ready', go);
+  note('Show me your whole body', 'Prop the phone on the floor about 8 feet to your side, so it sees you from head to feet. Not enough room? Turn the phone on its side.', 'I’m ready', go);
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
 }
 function go() { note(); reps.reset(); running = true; lastAt = performance.now(); requestAnimationFrame(loop); }
@@ -424,7 +425,15 @@ function stop() {
   $('cam').hidden = true; $('home').hidden = false; paint();
 }
 let elapsed = 0, flash = null;
-const TIPS = { rep: ['Good rep', 'good', 700], shallow: ['Not low enough. No count.', 'bad', 2000], soft: ['Straighten your arms at the top', 'bad', 2000] };
+const TIPS = { rep: ['Good rep', 'good', 700], shallow: ['Not low enough. No count.', 'bad', 2000], soft: ['Straighten your arms at the top', 'bad', 2000],
+  knees: ['Knees off the floor. No count.', 'bad', 2500], hips: ['Move your whole body. No count.', 'bad', 2500], hidden: ['I can’t see your legs. No count.', 'bad', 2500] };
+// The same problems, shown before you waste a rep on them.
+const FIX = { knees: 'Get your knees off the floor', hips: 'Keep your body straight', hidden: 'Turn sideways. Show me your knees and feet.' };
+let wrong = null, wrongAt = 0, spokeAt = -1e9;
+function speak(text, now) {                                    // the phone is too far away to read
+  if (!window.speechSynthesis || now - spokeAt < 5000) return;
+  spokeAt = now; try { speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch {}
+}
 function loop(now) {
   if (!running) return;
   requestAnimationFrame(loop);
@@ -442,9 +451,12 @@ function loop(now) {
   document.querySelector('.lo').classList.toggle('hit', s.ready && s.depth >= 1);
   if (s.event) { const [words, look, ms] = TIPS[s.event]; flash = { words, look, until: now + ms }; }
   if (s.event === 'rep') gotRep(); else if (s.event) beep(200, .25);
+  if (s.body !== wrong) { wrong = s.body; wrongAt = now; }
+  const fix = s.why === 'ok' && s.phase !== 'down' && now - wrongAt > 900 ? FIX[wrong] : null;
+  if (FIX[s.event]) speak(FIX[s.event], now); else if (fix) speak(fix, now);
   if (flash && now > flash.until) flash = null;
   const [words, look] = flash ? [flash.words, flash.look] : s.why === 'nobody' ? ['I can’t see you. Move back.', ''] :
-    s.why === 'posture' || !s.ready ? ['Get into pushup position', ''] : [s.phase === 'up' ? 'Go down' : 'Push up', ''];
+    fix ? [fix, 'bad'] : s.why === 'posture' || !s.ready ? ['Get into pushup position', ''] : [s.phase === 'up' ? 'Go down' : 'Push up', ''];
   if ($('tell').textContent !== words) { $('tell').textContent = words; $('tell').className = look; }
 }
 function progress() {
@@ -482,15 +494,25 @@ function skeleton(body, s) {
   const px = 1 / Math.max(draw.clientWidth / draw.width, draw.clientHeight / draw.height);
   const color = s.ready ? '#4f8bff' : '#c5cede', X = (p) => p.x * draw.width, Y = (p) => p.y * draw.height;
   pen.lineCap = 'round'; pen.lineWidth = 5 * px; pen.strokeStyle = color;
-  for (const [a, b] of BONES) { const p = at(a), q = at(b); if (Math.min(p.visibility, q.visibility) > .5) { pen.beginPath(); pen.moveTo(X(p), Y(p)); pen.lineTo(X(q), Y(q)); pen.stroke(); } }
+  const warn = s.body === 'knees', leg = (k) => k >= 25, tint = (k) => warn && leg(k) ? '#ffb84d' : color;
+  for (const [a, b] of BONES) { pen.strokeStyle = tint(b); const p = at(a), q = at(b); if (Math.min(p.visibility, q.visibility) > .5) { pen.beginPath(); pen.moveTo(X(p), Y(p)); pen.lineTo(X(q), Y(q)); pen.stroke(); } }
   for (const k of DOTS) { const p = at(k); if (p.visibility <= .5) continue;
-    for (const [size, fill] of [[14, color + '55'], [9, color], [4, '#fff']]) { pen.beginPath(); pen.arc(X(p), Y(p), size * px, 0, 7); pen.fillStyle = fill; pen.fill(); } }
+    for (const [size, fill] of [[14, tint(k) + '55'], [9, tint(k)], [4, '#fff']]) { pen.beginPath(); pen.arc(X(p), Y(p), size * px, 0, 7); pen.fillStyle = fill; pen.fill(); } }
 }
 $('start').onclick = start; $('stop').onclick = $('noteDone').onclick = stop; $('pause').onclick = pause;
 $('lamp').onclick = () => $('lamp').setAttribute('aria-pressed', $('cam').classList.toggle('lamp'));
 $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCamera(); reps.reset(); } catch { facing = facing === 'user' ? 'environment' : 'user'; openCamera().catch(() => {}); } };
-document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); });
-paint();
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
+// An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
+const VERSION = 4;
+async function update() {
+  try {
+    const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();
+    if (version <= VERSION || !$('cam').hidden || sessionStorage.tried === String(version)) return;
+    sessionStorage.tried = version; location.reload();
+  } catch {}
+}
+paint(); update();
 // Only on its own address. Claude's viewer doesn't allow service workers.
 if ('serviceWorker' in navigator && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register('./sw.js').catch(() => {});
 loadTracker().catch((e) => console.error(e));

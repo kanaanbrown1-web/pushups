@@ -6,7 +6,7 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then(() => clients.claim())));
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('/version.json')) return;
   const vendor = url.pathname.includes('/vendor/');
   e.respondWith((async () => {
     const cache = await caches.open(vendor ? KEEP : PAGE), hit = await cache.match(e.request);
