@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weekly email setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0 auto;max-width:520px;padding:28px 22px 40px;background:#0d111d;color:#fff;color-scheme:dark;font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+h1{font-size:28px;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px}p{color:#a9b4cc;margin:0 0 20px}
+ol{padding-left:22px;display:grid;gap:12px;margin:0 0 22px}li b{color:#fff}ol{color:#c5cede}a{color:#8ab1ff}
+button{width:100%;min-height:60px;border:0;border-radius:30px;background:#4f8bff;color:#020a1e;font:700 19px system-ui}
+textarea{width:100%;box-sizing:border-box;height:200px;margin-top:18px;border:0;border-radius:14px;background:#1a2133;color:#c5cede;font:13px/1.45 ui-monospace,monospace;padding:14px}
+</style>
+</head>
+<body>
+<h1>Weekly email setup</h1>
+<p>Do this once, on your computer. It makes a small free script in your own Google account that emails you each week. It can send email to you, but it can’t read your email.</p>
+<button id="copy" disabled>Copy the script</button>
+<ol style="margin-top:24px">
+<li>Tap the copy button above.</li>
+<li>Open <a href="https://script.google.com/create" target="_blank" rel="noopener">a new Google script</a>, signed in to the Gmail you want the email in. Delete the code that’s there, paste, and press <b>Save</b>.</li>
+<li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and pick <b>Web app</b>.</li>
+<li>Set “Execute as” to <b>Me</b> and “Who has access” to <b>Anyone</b>. Click <b>Deploy</b>.</li>
+<li>Click <b>Authorize access</b> and pick your account. Google will warn that it hasn’t verified the app. That’s because you just made it. Click <b>Advanced</b>, then <b>Go to</b> your project, then <b>Allow</b>.</li>
+<li>Copy the <b>Web app URL</b> and open it in a new tab. It should say “It’s on.”</li>
+<li>On your iPhone, open the email it sent you and copy the link. In your Pushups app, go to <b>Settings</b>, paste it under <b>Weekly email</b>, and tap <b>Connect</b>. A test email shows up right after.</li>
+</ol>
+<p>“Anyone” means your phone can send numbers in without signing in. Nobody can read anything back out. Don’t share the link, because anyone who has it could send fake numbers.</p>
+<textarea id="code" readonly aria-label="Script"></textarea>
+<script>
+const code = document.getElementById('code'), copy = document.getElementById('copy');
+fetch('./email.gs', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { code.value = t; copy.disabled = false; }).catch(() => { copy.textContent = 'Couldn’t load the script. Reload this page'; });
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(code.value); } catch { code.select(); document.execCommand('copy'); }
+  copy.textContent = 'Copied. Now open a new Google script';
+};
+</script>
+</body>
+</html>

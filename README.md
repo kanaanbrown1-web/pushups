@@ -9,4 +9,5 @@ Video never leaves the phone. Every set is saved in the browser on that phone, a
 - `rules.js`: the morning 20, the daily goal, what carries over, streaks
 - `store.js`: what it remembers, and backups
 - `setup.html`: optional hands-free unlock through Scriptable
+- `weekly.js`, `weekly/`: optional weekly email, sent by a script in your own Google account
 - `vendor/`: Google's MediaPipe pose tracker and model (see `vendor/LICENSE`)
