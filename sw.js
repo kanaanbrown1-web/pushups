@@ -12,7 +12,7 @@ self.addEventListener('fetch', (e) => {
     const cache = await caches.open(vendor ? KEEP : PAGE), hit = await cache.match(e.request);
     if (vendor && hit) return hit;                 // the tracker never changes under the same name
     try {
-      const res = await fetch(e.request);          // the page itself: newest first, saved copy if offline
+      const res = await fetch(vendor ? e.request : new Request(url, { cache: 'no-cache' })); // the page itself: newest first, saved copy if offline
       if (res.ok) e.waitUntil(cache.put(e.request, res.clone()));
       return res;
     } catch (err) { if (hit) return hit; throw err; }

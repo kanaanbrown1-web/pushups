@@ -1,10 +1,12 @@
 # Pushups
 
-A phone page that counts pushups with the camera. Full reps only: all the way down, all the way up. Hit your morning number and it gives you the button that unlocks your apps.
+A phone page that counts pushups with the camera. Full reps only: all the way down, all the way up. The first 20 each morning give you the button that unlocks your apps. After that it's about the daily goal, 50 to 100.
 
-Video never leaves the phone. Counts are saved only in the browser on that phone.
+Video never leaves the phone. Every set is saved in the browser on that phone, and Settings can save a copy.
 
-- `index.html`: the page
+- `index.html`: the app
 - `counter.js`: decides what counts as a full rep
-- `rules.js`: the morning number, the daily goal, and what carries over when you miss it
+- `rules.js`: the morning 20, the daily goal, what carries over, streaks
+- `store.js`: what it remembers, and backups
+- `setup.html`: optional hands-free unlock through Scriptable
 - `vendor/`: Google's MediaPipe pose tracker and model (see `vendor/LICENSE`)
