@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Pushups">
 <style>
-:root{--bg:#0d111d;--card:#1a2133;--line:#2c3650;--ink:#fff;--soft:#a9b4cc;--hot:#4f8bff;--go:#3ee08a}
+:root{--bg:#0d111d;--card:#1a2133;--line:#2c3650;--ink:#fff;--soft:#a9b4cc;--hot:#4f8bff;--go:#3ee08a;--red:#ff5c61}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip}
@@ -70,12 +70,17 @@ a.main{display:grid;place-items:center;text-decoration:none}
 #buySteps ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:15px;color:#dcdce1}
 .pick.three{grid-template-columns:repeat(3,1fr)}
 #timeBack{justify-self:start}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px;color:var(--soft)}
+#week i{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;margin-top:4px;font:700 16px ui-rounded,system-ui;background:#252e47;color:#8d9abb}
+#week .hit i{background:var(--go);color:#03210f}#week .red i{background:var(--red);color:#2b0305}
+#week .now i{background:none;box-shadow:inset 0 0 0 2px var(--hot);color:#fff}#week .now{color:#fff}
+#redCount.bad,#redTile b{color:var(--red)}#redTile.clean b{color:var(--ink)}
 #bars{position:relative;height:170px;display:flex;align-items:flex-end;gap:8px}
 #bars.many{gap:3px}
 #bars button{flex:1;min-width:0;height:100%;padding:0;background:none;display:flex;align-items:flex-end}
 #bars button i{display:block;width:100%;min-height:4px;border-radius:6px;background:#3a4668}
 #bars.many button i{border-radius:3px}
-#bars button.some i{background:var(--hot)}#bars button.hit i{background:var(--go)}
+#bars button.now i{background:var(--hot)}#bars button.red i{background:var(--red)}#bars button.hit i{background:var(--go)}
 #bars button[aria-pressed=true] i{outline:2px solid #fff;outline-offset:2px}
 #line{position:absolute;left:0;right:0;border-top:2px dashed #ffffff66;pointer-events:none}
 #days{display:flex;gap:8px;color:var(--soft);font-size:14px;text-align:center;margin-top:-4px}
@@ -88,7 +93,7 @@ a.main{display:grid;place-items:center;text-decoration:none}
 #log details{border-top:1px solid #2c3650}#log details:first-child{border:0}
 #log summary{display:flex;justify-content:space-between;align-items:center;min-height:50px;cursor:pointer;list-style:none}
 #log summary::-webkit-details-marker{display:none}
-#log summary b{font-variant-numeric:tabular-nums}#log .hit b{color:var(--go)}
+#log summary b{font-variant-numeric:tabular-nums}#log .hit b{color:var(--go)}#log .red b{color:var(--red)}
 #log p{color:var(--soft);font-size:15px;padding:0 0 12px;display:flex;justify-content:space-between}
 input[type=number]{font:600 20px system-ui;color:#fff;background:#0d111d;border:2px solid #3a4668;border-radius:14px;min-height:50px;width:100%;box-sizing:border-box;padding:0 14px;-webkit-user-select:text;user-select:text}
 #said{position:fixed;left:50%;bottom:calc(200px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#0d111d;border-radius:22px;padding:11px 18px;font-weight:600;z-index:5;width:max-content;max-width:84vw;text-align:center}
@@ -143,6 +148,11 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <button class="soft" id="ask">My apps are locked right now</button>
       <div class="card" id="sure" hidden><p>You’ve done your 20, so you can unlock them. This app can’t see Foqos, so open Instagram first to check. If it’s open, this button would lock it.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
     </section>
+    <section class="card" id="weekCard">
+      <div class="row"><h2>This week</h2><b id="redCount"></b></div>
+      <div id="week"></div>
+      <p class="small" id="redNote"></p>
+    </section>
     <div class="two">
       <div class="card fact" id="morningCard"><span>Morning 20</span><b id="morningFact"></b><span id="morningNote"></span></div>
       <div class="card fact"><span>Morning streak</span><b id="streakFact"></b><span id="streakNote"></span></div>
@@ -157,12 +167,13 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <div class="row"><h2>Every day</h2><div class="pick"><button data-span="7">7 days</button><button data-span="30">30 days</button></div></div>
       <div id="bars"></div><div id="days"></div>
       <p id="picked" aria-live="polite"></p>
-      <div class="key"><span style="--c:var(--go)">Hit the goal</span><span style="--c:var(--hot)">Did your 20</span><span style="--c:#6d7ba3">Under 20</span></div>
+      <div class="key"><span style="--c:var(--go)">Hit the goal</span><span style="--c:var(--red)">Red day</span><span style="--c:var(--hot)">Today so far</span></div>
     </section>
     <div class="two">
       <div class="card fact"><span>Last 7 days</span><b id="weekFact"></b><span id="weekNote"></span></div>
       <div class="card fact"><span>All time</span><b id="allFact"></b><span id="allNote"></span></div>
       <div class="card fact"><span>Goal streak</span><b id="goalFact"></b><span>days in a row</span></div>
+      <div class="card fact" id="redTile"><span>Red days</span><b id="redFact"></b><span id="redTileNote"></span></div>
       <div class="card fact"><span>Best day</span><b id="bestFact"></b><span>pushups</span></div>
     </div>
     <section class="card"><h2>History</h2><div id="log"></div></section>
@@ -230,8 +241,8 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 <script type="module">
 import { readBody, RepCounter } from './counter.js?v=7';
-import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd } from './rules.js?v=6';
-import { load, save as store, merge } from './store.js?v=6';
+import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd, dayLook, weekOf, redDays } from './rules.js?v=8';
+import { load, save as store, merge } from './store.js?v=8';
 const $ = (id) => document.getElementById(id);
 
 // The "Pushups" profile in Foqos. Opening this link turns the lock off if it's on, and ON if it's off,
@@ -295,6 +306,14 @@ function paintToday() {
   $('streakFact').textContent = plural(days, 'day');
   $('streakNote').textContent = earned ? 'Safe for today' : days ? 'Do 20 to keep it' : 'Starts with your 20';
   $('owed').hidden = !owed; $('owed').textContent = `Today’s goal includes ${owed} you missed yesterday.`;
+  const red = redDays(data, now), left = goal - done;
+  $('week').replaceChildren(...weekOf(now).map((k) => {
+    const look = dayLook(data, k, now), n = data.days[k]?.done || 0, box = el('div', dateOf(k).toLocaleDateString([], { weekday: 'narrow' }), look);
+    box.append(el('i', look === 'none' ? '' : n)); box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', `${dateOf(k).toLocaleDateString([], { weekday: 'long' })}: ${look === 'none' ? 'nothing yet' : `${n} pushups${look === 'red' ? ', red day' : ''}`}`); return box;
+  }));
+  $('redCount').textContent = red.week ? plural(red.week, 'red day') : 'No red days'; $('redCount').classList.toggle('bad', red.week > 0);
+  $('redNote').textContent = (left > 0 ? `Do ${left} more by 4:00 AM or today turns red.` : 'Today is safe.') + (red.all ? ` ${plural(red.all, 'red day')} in total.` : '');
   const goals = streak(data, now, (x) => hitGoal(x) && x.done >= data.daily), ready = goals >= 5 && data.daily < HIGH && full;
   $('level').hidden = !ready;
   if (ready) { $('levelText').textContent = `${goals} days straight at ${data.daily}. Ready for more?`; $('levelUp').textContent = `Make my goal ${data.daily + 5}`; }
@@ -320,8 +339,8 @@ function paintProgress() {
   $('bars').className = span > 7 ? 'many' : '';
   const line = el('div'); line.id = 'line'; line.style.bottom = data.daily / top * 100 + '%';
   $('bars').replaceChildren(...keys.map((k) => {
-    const d = data.days[k], b = el('button', '', hitGoal(d) ? 'hit' : didMorning(d) ? 'some' : ''), fill = el('i');
-    fill.style.height = (d?.done || 0) / top * 100 + '%'; if (d?.done && !didMorning(d) && !hitGoal(d)) fill.style.background = '#6d7ba3';
+    const d = data.days[k], b = el('button', '', dayLook(data, k, now)), fill = el('i');
+    fill.style.height = (d?.done || 0) / top * 100 + '%';
     b.append(fill); b.setAttribute('aria-label', words(k)); b.setAttribute('aria-pressed', k === sel);
     b.onclick = () => { picked = k; paintProgress(); }; return b;
   }), line);
@@ -332,9 +351,10 @@ function paintProgress() {
   $('weekNote').textContent = !t.before ? 'pushups' : t.week === t.before ? 'same as the 7 before' : `${Math.abs(t.week - t.before)} ${t.week > t.before ? 'more' : 'fewer'} than the 7 before`;
   $('allFact').textContent = t.all.toLocaleString(); $('allNote').textContent = `over ${plural(t.active, 'day')}`;
   $('goalFact').textContent = streak(data, now, hitGoal); $('bestFact').textContent = t.best;
+  const red = redDays(data, now); $('redFact').textContent = red.all; $('redTile').classList.toggle('clean', !red.all); $('redTileNote').textContent = red.all ? `${red.week} this week` : 'none yet';
   const open = new Set([...$('log').querySelectorAll('details[open]')].map((x) => x.dataset.key));
   $('log').replaceChildren(...Object.keys(data.days).filter((k) => data.days[k].done).sort().reverse().map((k) => {
-    const d = data.days[k], box = el('details', '', hitGoal(d) ? 'hit' : ''), sum = el('summary'); box.dataset.key = k; box.open = open.has(k);
+    const d = data.days[k], box = el('details', '', dayLook(data, k, now)), sum = el('summary'); box.dataset.key = k; box.open = open.has(k);
     sum.append(el('span', k === today() ? 'Today' : dateOf(k).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })), el('b', d.done));
     box.append(sum, ...d.sets.filter((x) => x.n).map((x) => { const p = el('p'); p.append(el('span', (x.at ? clockTime(x.at) : 'Earlier') + (x.hand ? ', added by hand' : '')), el('span', x.n)); return p; }));
     return box;
@@ -550,7 +570,7 @@ $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : '
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
 setInterval(() => { if (data.buy && !document.hidden && $('cam').hidden && tab === 'today' && $('sure').hidden) paintToday(); }, 20000);   // keeps the open-until time honest
 // An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
-const VERSION = 7;
+const VERSION = 8;
 async function update() {
   try {
     const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();
