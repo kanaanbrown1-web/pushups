@@ -65,6 +65,11 @@ a.main{display:grid;place-items:center;text-decoration:none}
 .pick{display:grid;grid-template-columns:1fr 1fr;background:#0d111d;border-radius:12px;padding:3px}
 .pick button{background:none;min-height:38px;min-width:76px;border-radius:10px;font-size:15px;font-weight:600;color:var(--soft)}
 .pick button[aria-pressed=true]{background:#303b57;color:#fff}
+#buySteps summary{min-height:44px;display:flex;align-items:center;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+#buySteps summary::-webkit-details-marker{display:none}
+#buySteps ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:15px;color:#dcdce1}
+.pick.three{grid-template-columns:repeat(3,1fr)}
+#timeBack{justify-self:start}
 #bars{position:relative;height:170px;display:flex;align-items:flex-end;gap:8px}
 #bars.many{gap:3px}
 #bars button{flex:1;min-width:0;height:100%;padding:0;background:none;display:flex;align-items:flex-end}
@@ -129,6 +134,11 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" stroke="#222b42"/><circle id="arc" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle id="tick" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray=".7 99.3"/></svg>
       <div class="mid"><div class="num" id="done">0</div><p id="ofwhat"></p></div>
     </div>
+    <section class="card" id="time" hidden>
+      <div class="row"><h2 id="timeText"></h2><b id="timeLeft"></b></div>
+      <p class="small" id="timeNote"></p>
+      <button class="link" id="timeBack">It didn’t unlock</button>
+    </section>
     <section id="again" hidden>
       <button class="soft" id="ask">My apps are locked right now</button>
       <div class="card" id="sure" hidden><p>You’ve done your 20, so you can unlock them. This app can’t see Foqos, so open Instagram first to check. If it’s open, this button would lock it.</p><div class="pair"><button id="nope">It’s open</button><a data-unlock target="_blank" rel="noopener">It’s locked, unlock it</a></div></div>
@@ -167,6 +177,16 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <section class="card">
       <div class="row"><h2>Daily goal</h2><span class="step"><button data-by="-5" aria-label="Lower daily goal by 5">−</button><b id="daily"></b><button data-by="5" aria-label="Raise daily goal by 5">+</button></span></div>
       <p class="small">From 50 to 100. Raising it counts today. Lowering it starts tomorrow. If you miss some, they get added to tomorrow’s goal, up to 100.</p>
+    </section>
+    <section class="card">
+      <h2>Scrolling lock</h2>
+      <div class="pick three"><button data-buy="0">Off</button><button data-buy="30">30 min</button><button data-buy="60">60 min</button></div>
+      <p class="small" id="buyNote"></p>
+      <details id="buySteps"><summary>Set it up once</summary><ol>
+        <li>In Foqos, edit your Pushups profile. Change “QR/Barcode + Manual” to “QR/Barcode + Pause Timer” and set the same minutes as here.</li>
+        <li>In that profile, turn on “Warn before blocking”. That’s the warning before your apps lock again.</li>
+        <li>In the Shortcuts app, tap +, search Foqos, and add “Pause Active Foqos Session”. Name the shortcut exactly <b>Pushups Unlock</b>.</li>
+      </ol></details>
     </section>
     <section class="card">
       <h2>Did some without the camera?</h2>
@@ -210,13 +230,16 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 <script type="module">
 import { readBody, RepCounter } from './counter.js?v=4';
-import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals } from './rules.js?v=4';
-import { load, save as store, merge } from './store.js?v=4';
+import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd } from './rules.js?v=6';
+import { load, save as store, merge } from './store.js?v=6';
 const $ = (id) => document.getElementById(id);
 
 // The "Pushups" profile in Foqos. Opening this link turns the lock off if it's on, and ON if it's off,
 // so the page only offers it once the morning is earned.
 const LOCK = 'https://foqos.app/profile/9919563A-37DC-4B56-BE04-D7567380937E';
+
+// With the scrolling lock on, a shortcut pauses Foqos instead, and Foqos locks up again by itself.
+const PAUSE = 'shortcuts://run-shortcut?name=Pushups%20Unlock';
 
 // ---------- saved numbers ----------
 const data = load();
@@ -228,6 +251,13 @@ function touchToday() {
   const { goal, daily } = goalFor(data, new Date());
   d.daily = daily; d.goal = goal;                              // each day keeps the goal it was played with
   return d;
+}
+
+// Can the apps be opened right now, and how?
+function gate(d = data.days[today()]) {
+  if (!data.buy) return { can: onCamera(d) >= MORNING && !d.opened, link: LOCK, label: 'Unlock my apps' };
+  const t = openTime(d, Date.now());
+  return { ...t, can: t.left > 0 && !t.until, link: PAUSE, label: `Unlock for ${data.buy} minutes` };
 }
 
 // ---------- screens ----------
@@ -249,7 +279,7 @@ function paint() {
 }
 function paintToday() {
   const now = new Date(), d = data.days[today()], { goal, owed } = goalFor(data, now), done = d?.done || 0, cam = onCamera(d);
-  const earned = cam >= MORNING, used = !!d?.opened, full = done >= goal, days = streak(data, now, didMorning);
+  const earned = cam >= MORNING, used = !!d?.opened, g = gate(d), full = done >= goal, days = streak(data, now, didMorning);
   document.body.classList.toggle('full', full);
   $('date').textContent = dateOf(today()).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   $('headline').textContent = !earned ? `${MORNING - cam} to unlock` : !used ? 'Morning done' : full ? 'Goal hit' : `${goal - done} to go`;
@@ -268,10 +298,19 @@ function paintToday() {
   const goals = streak(data, now, (x) => hitGoal(x) && x.done >= data.daily), ready = goals >= 5 && data.daily < HIGH && full;
   $('level').hidden = !ready;
   if (ready) { $('levelText').textContent = `${goals} days straight at ${data.daily}. Ready for more?`; $('levelUp').textContent = `Make my goal ${data.daily + 5}`; }
-  $('homeUnlock').hidden = $('homeOpen').hidden = !earned || used;
-  $('again').hidden = !earned || !used; $('sure').hidden = true; $('ask').hidden = false;
+  for (const a of document.querySelectorAll('[data-unlock]')) { a.href = g.link; if (data.buy) a.removeAttribute('target'); else a.target = '_blank'; }
+  $('homeUnlock').textContent = $('noteUnlock').textContent = g.label;
+  $('homeUnlock').hidden = !g.can; $('homeOpen').hidden = !g.can || !!data.buy;
+  $('time').hidden = !data.buy || !earned;
+  if (data.buy && earned) {
+    $('timeText').textContent = g.until ? `Open until ${clockTime(g.until)}` : g.left ? 'Ready to unlock' : `${g.next} more to unlock`;
+    $('timeLeft').textContent = g.left ? `${g.left} saved` : '';
+    $('timeNote').textContent = g.until ? `Then Foqos locks them again. ${g.left ? 'You have another unlock ready.' : `${g.next} more buys the next ${data.buy} minutes.`}` : g.left ? `Each one opens your apps for ${data.buy} minutes.` : `${EACH} pushups opens your apps for ${data.buy} minutes.`;
+    $('timeBack').hidden = !g.until || now - d.buys.at(-1).at > 120000;
+  }
+  $('again').hidden = !earned || !used || !!data.buy; $('sure').hidden = true; $('ask').hidden = false;
   $('start').textContent = done ? 'Do more pushups' : 'Start pushups';
-  $('start').classList.toggle('quiet', earned && !used);
+  $('start').classList.toggle('quiet', g.can);
 }
 function paintProgress() {
   const now = new Date(), t = totals(data, now), keys = Array.from({ length: span }, (_, i) => dayKey(now, span - 1 - i));
@@ -306,8 +345,13 @@ function paintSettings() {
   const d = data.days[today()], last = d?.sets.findLast((x) => x.hand);
   $('daily').textContent = data.daily;
   for (const b of document.querySelectorAll('[data-by]')) b.disabled = Number(b.dataset.by) < 0 ? data.daily <= LOW : data.daily >= HIGH;
+  for (const b of document.querySelectorAll('[data-buy]')) b.setAttribute('aria-pressed', Number(b.dataset.buy) === data.buy);
+  $('buyNote').textContent = data.buy ? `Your morning 20 opens your apps for ${data.buy} minutes. Then they lock, and every ${EACH} more pushups buys another ${data.buy}.` : 'Your morning 20 opens your apps until 4:00 AM.';
+  $('buySteps').hidden = !data.buy;
   $('handUndo').hidden = !last; if (last) $('handUndo').textContent = `Take back the last ${last.n}`;
 }
+for (const b of document.querySelectorAll('[data-buy]')) b.onclick = () => { data.buy = Number(b.dataset.buy); save(); paint(); };
+$('timeBack').onclick = () => { data.days[today()].buys.pop(); save(); paint(); say('You got that unlock back.'); };
 function setDaily(n) { touchToday(); data.daily = Math.max(LOW, Math.min(HIGH, n)); touchToday(); save(); paint(); }
 for (const b of document.querySelectorAll('[data-by]')) b.onclick = () => setDaily(data.daily + Number(b.dataset.by));
 $('levelUp').onclick = () => { setDaily(data.daily + 5); say(`Your goal is ${data.daily} now.`); };
@@ -339,19 +383,20 @@ $('file').onchange = async () => {
 
 // ---------- unlocking ----------
 function markOpen() {
-  const d = touchToday();
-  d.opened = true; d.openedAt ||= Date.now();
-  save(); if ($('cam').hidden) paint(); else stop();
+  const d = touchToday(), now = Date.now();
+  if (data.buy && gate(d).can) (d.buys ||= []).push({ at: now, until: pauseEnd(now, data.buy) });
+  d.opened = true; d.openedAt ||= now;
+  save();
 }
+const leave = () => { if ($('cam').hidden) paint(); else stop(); };
 for (const a of document.querySelectorAll('[data-unlock]')) {
-  a.href = LOCK;
   a.addEventListener('click', (e) => {
-    if (window.autoUnlock) { e.preventDefault(); window.autoUnlock(LOCK); }
-    setTimeout(markOpen, 400);                                  // a moment later, so hiding the link can't cancel the tap
+    if (window.autoUnlock) { e.preventDefault(); window.autoUnlock(gate().link); }
+    markOpen(); setTimeout(leave, 400);                       // saved right away, but redrawn later so hiding the link can't cancel the tap
   });
 }
 // For days the lock was already turned off some other way: the link would turn it back on.
-for (const b of document.querySelectorAll('[data-open]')) b.onclick = markOpen;
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { markOpen(); leave(); };
 $('ask').onclick = () => { $('ask').hidden = true; $('sure').hidden = false; $('sure').scrollIntoView({ block: 'center' }); };
 $('nope').onclick = paint;
 
@@ -374,7 +419,7 @@ let tracker, loading, stream, running = false, facing = 'user', lock, run = 0, l
 function note(title, text, button, act, unlock = false) {
   $('note').hidden = !title; $('noteDone').hidden = true;
   $('noteTitle').textContent = title || ''; $('noteText').textContent = text || '';
-  $('noteUnlock').hidden = $('noteOpen').hidden = !unlock; $('noteButton').classList.toggle('quiet', unlock);
+  $('noteUnlock').hidden = !unlock; $('noteOpen').hidden = !unlock || !!data.buy; $('noteButton').classList.toggle('quiet', unlock);
   $('noteButton').hidden = !button; $('noteButton').textContent = button || ''; $('noteButton').onclick = act || null;
 }
 // Starts as soon as the page opens, so it's ready by the time you are.
@@ -475,14 +520,15 @@ function gotRep() {
   if (morning) d.hitAt ||= Date.now();
   save(); progress();
   // Inside Scriptable (see setup.html) the lock can be opened without a tap, so it happens on the first rep that finds it still shut.
-  const auto = window.autoUnlock && cam >= MORNING && !d.opened, left = d.goal - d.done;
-  if (!morning && !full && !auto) return beep(d.done % 10 ? 740 : 1100);
+  const g = gate(d), auto = window.autoUnlock && g.can, left = d.goal - d.done;
+  const bought = data.buy && g.can && g.left === 1 && g.next === EACH;   // enough for an unlock, and none was waiting
+  if (!morning && !full && !auto && !bought) return beep(d.done % 10 ? 740 : 1100);
   beep(660); setTimeout(() => beep(880), 130); setTimeout(() => beep(1320, .5), 260);
   running = false;
-  const unlock = !d.opened && cam >= MORNING && !auto;
-  note(morning ? '20 done' : full ? `${d.done}. Goal hit.` : `${d.done} done`, auto ? 'Unlocking your apps.' : left > 0 ? `${left} more hits today’s goal.` : 'That’s your whole day done.', 'Keep going', go, unlock);
+  const unlock = g.can && !auto;
+  note(morning ? '20 done' : full ? `${d.done}. Goal hit.` : bought ? `${data.buy} minutes earned` : `${d.done} done`, auto ? 'Unlocking your apps.' : left > 0 ? `${left} more hits today’s goal.` : 'That’s your whole day done.', 'Keep going', go, unlock);
   if (!unlock && !auto) $('noteDone').hidden = false;
-  if (auto) setTimeout(() => { window.autoUnlock?.(LOCK); markOpen(); }, 1200);
+  if (auto) setTimeout(() => { window.autoUnlock?.(g.link); markOpen(); leave(); }, 1200);
 }
 function skeleton(body, s) {
   pen.clearRect(0, 0, draw.width, draw.height);
@@ -502,8 +548,9 @@ $('start').onclick = start; $('stop').onclick = $('noteDone').onclick = stop; $(
 $('lamp').onclick = () => $('lamp').setAttribute('aria-pressed', $('cam').classList.toggle('lamp'));
 $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCamera(); reps.reset(); } catch { facing = facing === 'user' ? 'environment' : 'user'; openCamera().catch(() => {}); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
+setInterval(() => { if (data.buy && !document.hidden && $('cam').hidden && tab === 'today' && $('sure').hidden) paintToday(); }, 20000);   // keeps the open-until time honest
 // An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
-const VERSION = 5;
+const VERSION = 6;
 async function update() {
   try {
     const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();

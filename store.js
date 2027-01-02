@@ -1,11 +1,11 @@
 // What the app remembers: one record per day, with every set in it. Nothing in the app can wipe it.
-// { v: 3, daily: 50, days: { '2027-01-02': { done, hand, daily, goal, sets: [{ at, n, hand? }], hitAt, opened, openedAt } } }
-import { LOW, HIGH } from './rules.js?v=4';
+// { v: 3, daily: 50, buy: 0 (or minutes per unlock, when the scrolling lock is on), days: { '2027-01-02': { done, hand, daily, goal, sets: [{ at, n, hand? }], hitAt, opened, openedAt, buys: [{ at, until }] } } }
+import { LOW, HIGH } from './rules.js?v=6';
 const KEY = 'pushups-v1';
 const number = (x, low, high) => Math.max(low, Math.min(high, Math.round(Number(x)) || 0));
 
 export function upgrade(raw) {
-  const old = raw && typeof raw === 'object' ? raw : {}, data = { v: 3, daily: number(old.daily || LOW, LOW, HIGH), days: {} };
+  const old = raw && typeof raw === 'object' ? raw : {}, data = { v: 3, daily: number(old.daily || LOW, LOW, HIGH), buy: [30, 60].includes(old.buy) ? old.buy : 0, days: {} };
   for (const [key, d] of Object.entries(old.days || {})) {
     if (!/^\d{4}-\d\d-\d\d$/.test(key) || !d) continue;
     const day = { ...d, done: number(d.done, 0, 5000), hand: number(d.hand, 0, 5000), daily: number(d.daily || d.goal || LOW, LOW, HIGH), sets: Array.isArray(d.sets) ? d.sets : [] };
