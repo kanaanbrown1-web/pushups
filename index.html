@@ -229,7 +229,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </section>
 
 <script type="module">
-import { readBody, RepCounter } from './counter.js?v=4';
+import { readBody, RepCounter } from './counter.js?v=7';
 import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd } from './rules.js?v=6';
 import { load, save as store, merge } from './store.js?v=6';
 const $ = (id) => document.getElementById(id);
@@ -458,7 +458,7 @@ async function start() {
   note('Loading the tracker', 'About 20 MB the first time.');
   try { await loadTracker(); } catch (e) { console.error(e); if (mine === run) note('The tracker didn’t load', 'Check your connection and try again.', 'Try again', start); return; }
   if (mine !== run) return;
-  note('Show me your whole body', 'Prop the phone on the floor about 8 feet to your side, so it sees you from head to feet. Not enough room? Turn the phone on its side.', 'I’m ready', go);
+  note('Prop your phone on the floor', 'In front of you is fine. Lean it on something and back up until your head, arms and hips are in the picture. From the side it can check your knees too.', 'I’m ready', go);
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
 }
 function go() { note(); reps.reset(); running = true; lastAt = performance.now(); requestAnimationFrame(loop); }
@@ -470,9 +470,9 @@ function stop() {
 }
 let elapsed = 0, flash = null;
 const TIPS = { rep: ['Good rep', 'good', 700], shallow: ['Not low enough. No count.', 'bad', 2000], soft: ['Straighten your arms at the top', 'bad', 2000],
-  knees: ['Knees off the floor. No count.', 'bad', 2500], hips: ['Move your whole body. No count.', 'bad', 2500], hidden: ['I can’t see your legs. No count.', 'bad', 2500] };
+  knees: ['Knees off the floor. No count.', 'bad', 2500], hips: ['Move your whole body. No count.', 'bad', 2500] };
 // The same problems, shown before you waste a rep on them.
-const FIX = { knees: 'Get your knees off the floor', hips: 'Keep your body straight', hidden: 'Turn sideways. Show me your knees and feet.' };
+const FIX = { knees: 'Get your knees off the floor', hips: 'Keep your body straight' };
 let wrong = null, wrongAt = 0, spokeAt = -1e9;
 function speak(text, now) {                                    // the phone is too far away to read
   if (!window.speechSynthesis || now - spokeAt < 5000) return;
@@ -550,7 +550,7 @@ $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : '
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
 setInterval(() => { if (data.buy && !document.hidden && $('cam').hidden && tab === 'today' && $('sure').hidden) paintToday(); }, 20000);   // keeps the open-until time honest
 // An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
-const VERSION = 6;
+const VERSION = 7;
 async function update() {
   try {
     const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();

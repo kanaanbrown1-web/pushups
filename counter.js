@@ -46,13 +46,13 @@ export function readBody(image, world, aspect) {
 export const FULL = { elbow: 110, low: 0.65, lowAlone: 0.58, lock: 0.87, lockFloor: 128, upLow: 0.84 };
 // The whole body has to do it. knee and hip = how far they may hang below the line from shoulder to ankle, as a part of
 // its length. bend = the sharpest fold allowed at the hips. travel = how much the hips move compared with the shoulders.
-export const BODY = { seen: 0.6, knee: 0.08, hip: 0.12, bend: 125, travel: 0.35 };
+export const BODY = { seen: 0.6, knee: 0.08, hip: 0.12, bend: 125, travel: 0.35, front: 0.35 };
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 
 // Call add() once per frame with readBody()'s answer, or null when nobody is visible.
 // The answer's event is 'rep' for a full rep, 'shallow' for one that didn't go down far enough,
 // and 'soft' for one where the arms never straightened at the top. A rep that was deep enough still doesn't count when
-// it's 'hidden' (knees or feet out of the picture), 'knees' (a knee on the floor) or 'hips' (the hips stayed put or folded).
+// it's 'knees' (a knee on the floor) or 'hips' (the hips stayed put or folded).
 export class RepCounter {
   constructor(rules = FULL, body = BODY) { this.rules = rules; this.body = body; this.reset(); }
   reset() {
@@ -113,13 +113,17 @@ export class RepCounter {
   // What's wrong with the body in these frames, or null when it's good. travelled: also check that the hips moved.
   judge(frames, travelled) {
     const B = this.body, good = frames.filter((x) => x.seen >= B.seen);
-    if (good.length < 3 || good.length < frames.length / 2) return 'hidden';
+    const range = (list, k) => { const v = list.map((x) => x[k]); return Math.max(...v) - Math.min(...v); };
+    if (good.length < 3 || good.length < frames.length / 2) {
+      // From the front the legs are behind you. The hips still show, so they have to go down with the shoulders.
+      this.travel = range(frames, 'hipY') / (range(frames, 'shY') || 1);
+      return travelled && this.travel < B.front ? 'hips' : null;
+    }
     const top = good.filter((x) => x.up), high = top.length > 2 ? top : good;   // a knee on the floor shows most with straight arms
     this.sag = middle(high.map((x) => x.knee));
     if (this.sag > B.knee) return 'knees';
     if (middle(good.map((x) => x.hip)) > B.hip || middle(good.map((x) => x.bend)) < B.bend) return 'hips';
-    const range = (k) => { const v = good.map((x) => x[k]); return Math.max(...v) - Math.min(...v); };
-    return travelled && range('hipY') < range('shY') * B.travel ? 'hips' : null;
+    return travelled && range(good, 'hipY') < range(good, 'shY') * B.travel ? 'hips' : null;
   }
-  state(why) { return { reps: this.reps, phase: this.phase, body: this.legs, sag: this.repSag, ready: this.phase !== 'wait', why, depth: 0, isUp: false, event: null }; }
+  state(why) { return { reps: this.reps, phase: this.phase, body: this.legs, sag: this.repSag, travel: this.travel, ready: this.phase !== 'wait', why, depth: 0, isUp: false, event: null }; }
 }
