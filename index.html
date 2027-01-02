@@ -95,7 +95,8 @@ a.main{display:grid;place-items:center;text-decoration:none}
 #log summary::-webkit-details-marker{display:none}
 #log summary b{font-variant-numeric:tabular-nums}#log .hit b{color:var(--go)}#log .red b{color:var(--red)}
 #log p{color:var(--soft);font-size:15px;padding:0 0 12px;display:flex;justify-content:space-between}
-input[type=number]{font:600 20px system-ui;color:#fff;background:#0d111d;border:2px solid #3a4668;border-radius:14px;min-height:50px;width:100%;box-sizing:border-box;padding:0 14px;-webkit-user-select:text;user-select:text}
+#mailOff,#mailOn{display:grid;gap:12px}.small a{color:#8ab1ff}
+input[type=number],input[type=url]{font:600 20px system-ui;color:#fff;background:#0d111d;border:2px solid #3a4668;border-radius:14px;min-height:50px;width:100%;box-sizing:border-box;padding:0 14px;-webkit-user-select:text;user-select:text}
 #said{position:fixed;left:50%;bottom:calc(200px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#0d111d;border-radius:22px;padding:11px 18px;font-weight:600;z-index:5;width:max-content;max-width:84vw;text-align:center}
 #cam{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));transition:background .2s}
 #cam.lamp{background:#fff}
@@ -208,6 +209,17 @@ input[type=number]{font:600 20px system-ui;color:#fff;background:#0d111d;border:
       <button class="link" id="handUndo" hidden></button>
     </section>
     <section class="card">
+      <h2>Weekly email</h2>
+      <div id="mailOff">
+        <p class="small">Emails you every Monday with your red days and how long you lose TikTok and Instagram. It needs a <a href="./weekly/" target="_blank" rel="noopener">one-time setup on your computer</a>.</p>
+        <div class="two"><input type="url" id="mailLink" placeholder="Paste the link" aria-label="Weekly email link" autocomplete="off"><button class="soft" id="mailConnect">Connect</button></div>
+      </div>
+      <div id="mailOn" hidden>
+        <p class="small" id="mailAt"></p>
+        <div class="two"><button class="soft" id="mailTest">Send a test</button><button class="soft" id="mailStop">Disconnect</button></div>
+      </div>
+    </section>
+    <section class="card">
       <h2>Backup</h2>
       <p class="small">Your history is saved on this phone, inside this icon. Deleting the icon deletes it, so save a copy to Files once in a while.</p>
       <div class="two"><button class="soft" id="backup">Save a copy</button><button class="soft" id="restore">Load a copy</button></div>
@@ -245,8 +257,9 @@ input[type=number]{font:600 20px system-ui;color:#fff;background:#0d111d;border:
 <script type="module">
 import { readBody, RepCounter } from './counter.js?v=9';
 import { drawBody, drawSide, legsSeen, forget } from './figure.js?v=9';
-import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd, dayLook, weekOf, redDays } from './rules.js?v=8';
-import { load, save as store, merge } from './store.js?v=8';
+import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd, dayLook, weekOf, redDays } from './rules.js?v=10';
+import { weekly, send, connect, disconnect } from './weekly.js?v=10';
+import { load, save as store, merge } from './store.js?v=10';
 const $ = (id) => document.getElementById(id);
 
 // The "Pushups" profile in Foqos. Opening this link turns the lock off if it's on, and ON if it's off,
@@ -258,7 +271,11 @@ const PAUSE = 'shortcuts://run-shortcut?name=Pushups%20Unlock';
 
 // ---------- saved numbers ----------
 const data = load();
-const save = () => { if (!store(data)) say('This phone won’t let the app save. Free up some space.'); };
+let sendSoon;
+const save = () => {
+  if (!store(data)) say('This phone won’t let the app save. Free up some space.');
+  clearTimeout(sendSoon); sendSoon = setTimeout(() => send(data), 8000);   // the weekly email's copy of the day totals, if it's connected
+};
 navigator.storage?.persist?.().catch(() => {});                // ask the phone never to clear this on its own
 const today = () => dayKey(new Date());
 function touchToday() {
@@ -367,7 +384,7 @@ function paintProgress() {
 }
 function paintSettings() {
   const d = data.days[today()], last = d?.sets.findLast((x) => x.hand);
-  $('daily').textContent = data.daily;
+  $('daily').textContent = data.daily; paintMail();
   for (const b of document.querySelectorAll('[data-by]')) b.disabled = Number(b.dataset.by) < 0 ? data.daily <= LOW : data.daily >= HIGH;
   for (const b of document.querySelectorAll('[data-buy]')) b.setAttribute('aria-pressed', Number(b.dataset.buy) === data.buy);
   $('buyNote').textContent = data.buy ? `Your morning 20 opens your apps for ${data.buy} minutes. Then they lock, and every ${EACH} more pushups buys another ${data.buy}.` : 'Your morning 20 opens your apps until 4:00 AM.';
@@ -389,6 +406,22 @@ $('handUndo').onclick = () => {
   const d = touchToday(), i = d.sets.findLastIndex((x) => x.hand); if (i < 0) return;
   const [x] = d.sets.splice(i, 1); d.done -= x.n; d.hand -= x.n; save(); paint(); say(`Took back ${x.n}.`);
 };
+
+// ---------- weekly email ----------
+function paintMail() {
+  const { link, at } = weekly();
+  $('mailOff').hidden = !!link; $('mailOn').hidden = !link;
+  $('mailAt').textContent = at ? `Connected. Your numbers last went out ${new Date(at).toLocaleDateString([], { weekday: 'long' })} at ${clockTime(at)}.` : 'Connected.';
+}
+$('mailConnect').onclick = async () => {
+  const b = $('mailConnect'); b.disabled = true; b.textContent = 'Connecting…';
+  const how = await connect($('mailLink').value, data);
+  b.disabled = false; b.textContent = 'Connect'; paintMail();
+  say({ ok: 'Connected. Check your Gmail for a test.', badlink: 'That isn’t the right link. It ends in /exec.', failed: 'Couldn’t reach it. Check your internet and the link.' }[how]);
+  if (how === 'ok') $('mailLink').value = '';
+};
+$('mailTest').onclick = async () => { say(await send(data, { test: true }) ? 'Sent. Check your Gmail.' : 'That didn’t send. Try again in a minute.'); paintMail(); };
+$('mailStop').onclick = () => { disconnect(); paintMail(); say('Weekly email is off.'); };
 
 // ---------- backup ----------
 $('backup').onclick = async () => {
@@ -565,10 +598,10 @@ function skeleton(body, world, s, now) {
 $('start').onclick = start; $('stop').onclick = $('noteDone').onclick = stop; $('pause').onclick = pause;
 $('lamp').onclick = () => $('lamp').setAttribute('aria-pressed', $('cam').classList.toggle('lamp'));
 $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await openCamera(); reps.reset(); } catch { facing = facing === 'user' ? 'environment' : 'user'; openCamera().catch(() => {}); } };
-document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) { update(); send(data); } });
 setInterval(() => { if (data.buy && !document.hidden && $('cam').hidden && tab === 'today' && $('sure').hidden) paintToday(); }, 20000);   // keeps the open-until time honest
 // An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
-const VERSION = 9;
+const VERSION = 10;
 async function update() {
   try {
     const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();
@@ -576,7 +609,7 @@ async function update() {
     sessionStorage.tried = version; location.reload();
   } catch {}
 }
-paint(); update();
+paint(); update(); send(data);
 // Only on its own address. Claude's viewer doesn't allow service workers.
 if ('serviceWorker' in navigator && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register('./sw.js').catch(() => {});
 loadTracker().catch((e) => console.error(e));

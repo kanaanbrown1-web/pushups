@@ -1,5 +1,5 @@
 // Sends day totals to the weekly email script in your own Google account (see weekly/email.gs). Off until a link is pasted in.
-import { dayKey, LOW } from './rules.js?v=8';
+import { dayKey, LOW } from './rules.js?v=10';
 const KEY = 'pushups-weekly', LINK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 export const weekly = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const keep = (x) => localStorage.setItem(KEY, JSON.stringify({ ...weekly(), ...x }));
