@@ -104,11 +104,13 @@ input[type=number]{font:600 20px system-ui;color:#fff;background:#0d111d;border:
 .top svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .lamp #clock{color:#000}
 #view{position:relative;flex:1;border-radius:18px;overflow:hidden;background:#05070d}
-video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.flip video,.flip canvas{transform:scaleX(-1)}
+#video,#draw{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.flip #video,.flip #draw{transform:scaleX(-1)}
 #goal{position:absolute;left:12px;right:12px;top:12px;background:#0d111de0;border-radius:12px;padding:10px 12px;display:grid;gap:8px}
 #goal .bar i{background:var(--hot);transition:width .25s}
 #goal.open .bar i{background:var(--go)}
+#holo{position:absolute;left:12px;bottom:12px;width:124px;background:#0d111de0;border-radius:14px;padding:4px 4px 8px;display:grid;justify-items:center;font-size:13px;color:#dcdce1}
+#holo canvas{width:112px;height:88px;object-fit:cover}
 #depth{position:absolute;right:14px;top:24%;bottom:12%;width:24px;border-radius:12px;background:#0d111dcc}
 #depth span{position:absolute;left:0;right:0;height:22%;border-radius:12px;background:#3ee08a4d;transition:background .12s}
 #depth .hi{top:0}#depth .lo{bottom:0}
@@ -232,6 +234,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 <section id="cam" hidden aria-label="Pushup camera">
   <div class="top"><button id="stop" aria-label="Close camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span id="clock">0:00</span><button id="swap" aria-label="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg></button></div>
   <div id="view"><video id="video" playsinline muted autoplay></video><canvas id="draw"></canvas>
+    <div id="holo" hidden><canvas id="side" width="240" height="240" aria-hidden="true"></canvas><span id="holoText"></span></div>
     <div id="goal"><div class="row"><b id="goalName"></b><span id="goalCount"></span></div><div class="bar"><i id="goalBar"></i></div></div>
     <div id="depth" aria-hidden="true"><span class="hi"></span><span class="lo"></span><div id="mark"></div></div>
   </div>
@@ -240,7 +243,8 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </section>
 
 <script type="module">
-import { readBody, RepCounter } from './counter.js?v=7';
+import { readBody, RepCounter } from './counter.js?v=9';
+import { drawBody, drawSide, legsSeen, forget } from './figure.js?v=9';
 import { MORNING, LOW, HIGH, dayKey, onCamera, goalFor, streak, didMorning, hitGoal, totals, EACH, openTime, pauseEnd, dayLook, weekOf, redDays } from './rules.js?v=8';
 import { load, save as store, merge } from './store.js?v=8';
 const $ = (id) => document.getElementById(id);
@@ -432,8 +436,6 @@ function beep(freq, long = .12) {
 // ---------- camera and tracking ----------
 const video = $('video'), draw = $('draw'), pen = draw.getContext('2d');
 const reps = new RepCounter();
-const BONES = [['head', 'neck'], [11, 'neck'], ['neck', 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-const DOTS = ['head', 'neck', 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 let tracker, loading, stream, running = false, facing = 'user', lock, run = 0, lastAt = -1;
 
 function note(title, text, button, act, unlock = false) {
@@ -481,7 +483,7 @@ async function start() {
   note('Prop your phone on the floor', 'In front of you is fine. Lean it on something and back up until your head, arms and hips are in the picture. From the side it can check your knees too.', 'I’m ready', go);
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
 }
-function go() { note(); reps.reset(); running = true; lastAt = performance.now(); requestAnimationFrame(loop); }
+function go() { note(); reps.reset(); forget(); running = true; lastAt = performance.now(); requestAnimationFrame(loop); }
 function pause() { running = false; note('Paused', 'Your count is saved.', 'Keep going', go); }
 function closeCamera() { stream?.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null; }
 function stop() {
@@ -508,7 +510,7 @@ function loop(now) {
   const r = tracker.detectForVideo(video, now), body = r.landmarks[0];
   if (draw.width !== video.videoWidth || draw.height !== video.videoHeight) { draw.width = video.videoWidth; draw.height = video.videoHeight; }
   const s = reps.add(body ? readBody(body, r.worldLandmarks[0], video.videoWidth / video.videoHeight) : null, now);
-  skeleton(body, s);
+  skeleton(body, r.worldLandmarks[0], s, now);
   // The marker sits in the top zone with straight arms and in the bottom zone once you are low enough.
   $('mark').style.top = 11 + Math.min(1, s.depth) * 78 + '%';
   document.querySelector('.hi').classList.toggle('hit', s.ready && s.isUp);
@@ -550,19 +552,15 @@ function gotRep() {
   if (!unlock && !auto) $('noteDone').hidden = false;
   if (auto) setTimeout(() => { window.autoUnlock?.(g.link); markOpen(); leave(); }, 1200);
 }
-function skeleton(body, s) {
-  pen.clearRect(0, 0, draw.width, draw.height);
-  if (!body) return;
-  const mix = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, visibility: Math.min(a.visibility, b.visibility) });
-  const at = (k) => k === 'head' ? body[0] : k === 'neck' ? mix(body[11], body[12]) : body[k];
-  // Size by how big the video is on screen, so the dots look the same on any camera.
+const side = $('side').getContext('2d');
+let bigUntil = 0;
+function skeleton(body, world, s, now) {
+  // Size by how big the video is on screen, so the lines look the same on any camera.
   const px = 1 / Math.max(draw.clientWidth / draw.width, draw.clientHeight / draw.height);
-  const color = s.ready ? '#4f8bff' : '#c5cede', X = (p) => p.x * draw.width, Y = (p) => p.y * draw.height;
-  pen.lineCap = 'round'; pen.lineWidth = 5 * px; pen.strokeStyle = color;
-  const warn = s.body === 'knees', leg = (k) => k >= 25, tint = (k) => warn && leg(k) ? '#ffb84d' : color;
-  for (const [a, b] of BONES) { pen.strokeStyle = tint(b); const p = at(a), q = at(b); if (Math.min(p.visibility, q.visibility) > .5) { pen.beginPath(); pen.moveTo(X(p), Y(p)); pen.lineTo(X(q), Y(q)); pen.stroke(); } }
-  for (const k of DOTS) { const p = at(k); if (p.visibility <= .5) continue;
-    for (const [size, fill] of [[14, tint(k) + '55'], [9, tint(k)], [4, '#fff']]) { pen.beginPath(); pen.arc(X(p), Y(p), size * px, 0, 7); pen.fillStyle = fill; pen.fill(); } }
+  if (s.event === 'rep') bigUntil = now + 500;
+  drawBody(pen, body, s, px, Math.max(0, (bigUntil - now) / 500));
+  const seen = !!body && legsSeen(body); $('holo').hidden = !body;
+  if (body) { drawSide(side, world, seen, s, now); const words = seen ? 'Whole body seen' : 'Legs are a guess'; if ($('holoText').textContent !== words) $('holoText').textContent = words; }
 }
 $('start').onclick = start; $('stop').onclick = $('noteDone').onclick = stop; $('pause').onclick = pause;
 $('lamp').onclick = () => $('lamp').setAttribute('aria-pressed', $('cam').classList.toggle('lamp'));
@@ -570,7 +568,7 @@ $('swap').onclick = async () => { facing = facing === 'user' ? 'environment' : '
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('cam').hidden) stop(); else paint(); if (!document.hidden) update(); });
 setInterval(() => { if (data.buy && !document.hidden && $('cam').hidden && tab === 'today' && $('sure').hidden) paintToday(); }, 20000);   // keeps the open-until time honest
 // An app left open in the background keeps running the old version, so look for a newer one each time it comes back.
-const VERSION = 8;
+const VERSION = 9;
 async function update() {
   try {
     const { version } = await (await fetch('./version.json?' + Date.now(), { cache: 'no-store' })).json();
